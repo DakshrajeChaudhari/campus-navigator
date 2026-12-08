@@ -15,6 +15,7 @@ export interface ObstacleReport {
   createdAt: string;
   updatedAt: string;
   reviewedAt: string | null;
+  resolvedAt: string | null;
 }
 
 export interface RateLimitResult {

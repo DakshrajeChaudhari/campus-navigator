@@ -41,7 +41,7 @@ export const REPORT_CATEGORIES = [
 
 export type ReportCategory = (typeof REPORT_CATEGORIES)[number];
 
-export const REPORT_STATUSES = ['pending', 'verified', 'rejected'] as const;
+export const REPORT_STATUSES = ['pending', 'verified', 'rejected', 'resolved'] as const;
 
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
 
@@ -69,6 +69,15 @@ export const PROFILE_PENALTIES = {
   lowVisionStairs: 1.2,
   lowVisionNonTactile: 1.15,
 } as const;
+
+/** Estimated walking speeds used by route time comparisons, in metres per second. */
+export const WALKING_SPEED_MPS: Record<ProfileId, number> = {
+  wheelchair: 0.8,
+  crutches: 0.6,
+  stroller: 1.0,
+  'low-vision': 0.8,
+  default: 1.3,
+};
 
 export const SECURITY_CONFIG = {
   maxRequestBodyBytes: 16 * 1024,

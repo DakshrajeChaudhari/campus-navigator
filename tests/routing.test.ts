@@ -45,6 +45,8 @@ describe('Routing Engine (S1)', () => {
     expect(result.totalDistanceM).toBe(260);
     expect(result.detourExtraM).toBe(0);
     expect(result.steps).toHaveLength(4);
+    expect(result.comparison.extraDistanceM).toBe(0);
+    expect(result.comparison.unrestrictedDistanceM).toBe(result.totalDistanceM);
   });
 
   it('handles start === end cleanly with 0m distance and 1-node path', () => {
@@ -56,6 +58,8 @@ describe('Routing Engine (S1)', () => {
     expect(result.totalDistanceM).toBe(0);
     expect(result.detourExtraM).toBe(0);
     expect(result.steps).toEqual([]);
+    expect(result.comparison.accessibleSteps).toBe(0);
+    expect(result.comparison.estimatedWalkingMinutes).toBe(0);
   });
 
   it('throws UnknownNodeError for unknown start or end node', () => {
@@ -135,6 +139,11 @@ describe('Routing Engine (S1)', () => {
     expect(result.totalDistanceM).toBe(310);
     expect(result.baselineDistanceM).toBe(260);
     expect(result.detourExtraM).toBe(50);
+    expect(result.comparison.extraDistanceM).toBe(50);
+    expect(result.comparison.unrestrictedDistanceM).toBe(260);
+    expect(result.comparison.unrestrictedSteps).toBe(4);
+    expect(result.comparison.accessibleSteps).toBe(4);
+    expect(result.comparison.estimatedWalkingMinutes).toBeGreaterThan(0);
     expect(result.avoidedReasons.some((r) => r.reason === 'Avoided Library Lift: out of service')).toBe(true);
   });
 
@@ -169,6 +178,7 @@ describe('Routing Engine (S1)', () => {
     expect(result.reachable).toBe(false);
     expect(result.blockingSummary).toContain('out of service');
     expect(result.blockingSummary).toContain('blocked by scaffolding');
+    expect(result.comparison.accessibleSteps).toBeNull();
   });
 
   it('produces distinct valid routes across profiles where data allows', () => {

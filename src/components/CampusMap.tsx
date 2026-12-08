@@ -39,7 +39,7 @@ export function CampusMap({
           role="img"
           aria-label="Schematic map of campus buildings, lifts, ramps, and path statuses"
         >
-          <rect x="0" y="0" width="1000" height="580" fill="#f8fafc" />
+          <rect x="0" y="0" width="1000" height="580" fill="var(--map-bg)" />
 
           {primaryEdges.map((edge) => {
             const fromNode = nodeById.get(edge.from);
@@ -52,10 +52,10 @@ export function CampusMap({
               activeSegments.has(`${edge.from}->${edge.to}`) && !isBlocked;
 
             const stroke = isBlocked
-              ? '#b91c1c'
+              ? 'var(--danger)'
               : isActive
-                ? '#1d4ed8'
-                : '#94a3b8';
+                ? 'var(--primary)'
+                : 'var(--map-line)';
             const strokeWidth = isActive ? 5 : isBlocked ? 3 : 2;
             const dashArray = isBlocked
               ? '7 5'
@@ -79,14 +79,14 @@ export function CampusMap({
                 />
                 {isBlocked && (
                   <g transform={`translate(${midX}, ${midY})`}>
-                    <circle r="10" fill="#b91c1c" />
+                    <circle r="10" fill="var(--danger)" />
                     <text
                       x="0"
                       y="4"
                       textAnchor="middle"
                       fontSize="11"
                       fontWeight="700"
-                      fill="#ffffff"
+                      fill="var(--on-color)"
                     >
                       X
                     </text>
@@ -102,16 +102,16 @@ export function CampusMap({
             const onPath = activePath.includes(node.id);
 
             const fill = isStart
-              ? '#15803d'
+              ? 'var(--success)'
               : isEnd
-                ? '#1d4ed8'
+                ? 'var(--primary)'
                 : onPath
-                  ? '#1e40af'
-                  : '#ffffff';
+                  ? 'var(--primary-hover)'
+                  : 'var(--surface)';
             const textColor =
-              isStart || isEnd || onPath ? '#ffffff' : '#0f172a';
+              isStart || isEnd || onPath ? 'var(--on-color)' : 'var(--text)';
             const strokeColor =
-              isStart || isEnd || onPath ? '#0f172a' : '#475569';
+              isStart || isEnd || onPath ? 'var(--text)' : 'var(--map-line)';
 
             return (
               <g key={node.id} transform={`translate(${node.x}, ${node.y})`}>
@@ -127,7 +127,7 @@ export function CampusMap({
                   textAnchor="middle"
                   fontSize="11"
                   fontWeight={isStart || isEnd || onPath ? '700' : '600'}
-                  fill="#0f172a"
+                  fill="var(--text)"
                 >
                   {node.name}
                 </text>

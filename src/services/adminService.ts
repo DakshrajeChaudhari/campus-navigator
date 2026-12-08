@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { SECURITY_CONFIG } from '@/config/constants';
-import type { CampusRepository, ObstacleReport } from '@/repositories';
+import { CorruptedStorageError, type CampusRepository, type ObstacleReport } from '@/repositories';
 import { computeHotspots, type HotspotEntry } from './reportService';
 
 export class AdminAuthError extends Error {
@@ -38,6 +38,13 @@ export class InvalidTransitionError extends Error {
   constructor(currentStatus: string, action: string) {
     super(`Cannot ${action} a report that is already "${currentStatus}"`);
     this.name = 'InvalidTransitionError';
+  }
+}
+
+export class ObstacleResolutionStorageError extends CorruptedStorageError {
+  constructor() {
+    super('Could not save the resolved obstacle. Please try again.');
+    this.name = 'ObstacleResolutionStorageError';
   }
 }
 
@@ -193,44 +200,66 @@ export async function getAdminDashboardData(repo: CampusRepository): Promise<{
 export async function reviewObstacleReport(
   repo: CampusRepository,
   reportId: string,
-  action: 'verify' | 'reject',
+  action: 'verify' | 'reject' | 'resolve',
 ): Promise<ObstacleReport> {
   const report = await repo.getReportById(reportId);
   if (!report) {
     throw new ReportNotFoundError(reportId);
   }
 
-  if (report.status !== 'pending') {
+  if (action === 'resolve' ? report.status !== 'verified' : report.status !== 'pending') {
     throw new InvalidTransitionError(report.status, action);
   }
 
   const now = new Date().toISOString();
-  const nextStatus = action === 'verify' ? 'verified' : 'rejected';
+  const nextStatus = action === 'verify' ? 'verified' : action === 'reject' ? 'rejected' : 'resolved';
 
   const updatedReport: ObstacleReport = {
     ...report,
     status: nextStatus,
     updatedAt: now,
     reviewedAt: now,
+    resolvedAt: action === 'resolve' ? now : report.resolvedAt,
   };
 
-  if (action === 'verify') {
+  if (action === 'verify' || action === 'resolve') {
     const graph = await repo.getGraph();
     const reverseId = report.edgeId.endsWith('-rev')
       ? report.edgeId.slice(0, -4)
       : `${report.edgeId}-rev`;
 
-    const updatedEdges = graph.edges.map((edge) =>
-      edge.id === report.edgeId || edge.id === reverseId
-        ? { ...edge, status: 'blocked' as const }
-        : edge,
+    const otherActiveReport = action === 'resolve' && (await repo.getReports()).some(
+      (item) => item.id !== report.id && item.status === 'verified' &&
+        (item.edgeId === report.edgeId || item.edgeId === reverseId),
     );
+    const updatedEdges = graph.edges.map((edge) => {
+      if (edge.id !== report.edgeId && edge.id !== reverseId) return edge;
+      return { ...edge, status: action === 'verify' || otherActiveReport ? 'blocked' as const : 'open' as const };
+    });
 
-    await repo.saveGraph({
+    const updatedGraph = {
       ...graph,
       version: graph.version + 1,
       edges: updatedEdges,
-    });
+    };
+
+    if (action === 'resolve') {
+      try {
+        await repo.saveGraph(updatedGraph);
+        await repo.updateReport(updatedReport);
+      } catch {
+        try {
+          await repo.saveGraph(graph);
+        } catch {
+          // Preserve the clear resolution error; the failed restoration is logged below.
+          console.error('[admin] failed to restore graph after obstacle resolution error');
+        }
+        throw new ObstacleResolutionStorageError();
+      }
+      return updatedReport;
+    }
+
+    await repo.saveGraph(updatedGraph);
   }
 
   await repo.updateReport(updatedReport);

@@ -16,6 +16,7 @@ interface SnapshotResponse {
     edgeLabel: string;
     title: string;
   }>;
+  statusStrip: { activeVerifiedObstacles: number; pendingReports: number };
 }
 
 const PROFILE_LABELS: Record<ProfileId, string> = {
@@ -98,6 +99,20 @@ export function NavigatorPanel({
   return (
     <div>
       <DemoBanner demoMode={snapshot.demoMode} />
+
+      <section className="hero" aria-labelledby="hero-title">
+        <p className="eyebrow">CAMPUS ACCESSIBILITY, AT A GLANCE</p>
+        <h1 id="hero-title">Get there with confidence.</h1>
+        <p>Plan a route that reflects the paths people can use today.</p>
+        <ol className="process-strip"><li><span>1</span>Report</li><li><span>2</span>Verify</li><li><span>3</span>Reroute</li></ol>
+      </section>
+
+      <section className="status-strip" aria-label="Campus status">
+        <strong>{snapshot.statusStrip.activeVerifiedObstacles === 0 ? '✓ All paths open' : `⛔ ${snapshot.statusStrip.activeVerifiedObstacles} active verified obstacle${snapshot.statusStrip.activeVerifiedObstacles === 1 ? '' : 's'}`}</strong>
+        <span aria-hidden="true">·</span>
+        <span>{snapshot.statusStrip.pendingReports} pending report{snapshot.statusStrip.pendingReports === 1 ? '' : 's'}</span>
+        <span className="sr-only">Campus status: {snapshot.statusStrip.activeVerifiedObstacles} active verified obstacles and {snapshot.statusStrip.pendingReports} pending reports.</span>
+      </section>
 
       <div className="grid-main">
         <div>

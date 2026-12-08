@@ -157,4 +157,47 @@ describe('Admin Workflow & End-to-End Demo Flow (S2)', () => {
       loginAdmin(repo, 'wrong-secret', '127.0.0.1', TEST_ENV),
     ).rejects.toThrow(AdminAuthError);
   });
+
+  it('resolves a verified obstacle and reopens its edge for routing', async () => {
+    const submitted = await submitObstacleReport(repo, {
+      edgeId: 'e-lib-plaza-lift', title: 'Library lift out of service',
+      description: 'Lift is not working.', category: 'lift_outage',
+    }, '127.0.0.1');
+    await reviewObstacleReport(repo, submitted.report.id, 'verify');
+    const resolved = await reviewObstacleReport(repo, submitted.report.id, 'resolve');
+    expect(resolved.status).toBe('resolved');
+    expect(resolved.resolvedAt).toBeTruthy();
+    const graph = await repo.getGraph();
+    expect(graph.edges.find((edge) => edge.id === 'e-lib-plaza-lift')?.status).toBe('open');
+    const route = await calculateRoute(repo, 'main-gate', 'library', 'wheelchair');
+    expect(route.path).toContain('library-lift');
+    await expect(reviewObstacleReport(repo, submitted.report.id, 'resolve')).rejects.toThrow(InvalidTransitionError);
+    await expect(reviewObstacleReport(repo, 'unknown-id', 'resolve')).rejects.toThrow(ReportNotFoundError);
+  });
+
+  it('refuses to resolve pending and rejected reports', async () => {
+    const pending = await submitObstacleReport(repo, {
+      edgeId: 'e-lib-plaza-lift', title: 'Lift not working',
+      description: 'The lift is still broken.', category: 'lift_outage',
+    }, '127.0.0.1');
+    await expect(reviewObstacleReport(repo, pending.report.id, 'resolve')).rejects.toThrow(InvalidTransitionError);
+    const rejected = await submitObstacleReport(repo, {
+      edgeId: 'e-lib-stairs-lib', title: 'False alarm',
+      description: 'This report is incorrect.', category: 'construction',
+    }, '127.0.0.2');
+    await reviewObstacleReport(repo, rejected.report.id, 'reject');
+    await expect(reviewObstacleReport(repo, rejected.report.id, 'resolve')).rejects.toThrow(InvalidTransitionError);
+  });
+
+  it('restores the blocked graph and returns a clear error when resolution storage fails', async () => {
+    const submitted = await submitObstacleReport(repo, {
+      edgeId: 'e-lib-plaza-lift', title: 'Library lift out of service',
+      description: 'Lift is not working.', category: 'lift_outage',
+    }, '127.0.0.1');
+    await reviewObstacleReport(repo, submitted.report.id, 'verify');
+    repo.updateReport = async () => { throw new Error('storage rejected write'); };
+    await expect(reviewObstacleReport(repo, submitted.report.id, 'resolve')).rejects.toThrow('Could not save the resolved obstacle');
+    expect((await repo.getReportById(submitted.report.id))?.status).toBe('verified');
+    expect((await repo.getGraph()).edges.find((edge) => edge.id === 'e-lib-plaza-lift')?.status).toBe('blocked');
+  });
 });

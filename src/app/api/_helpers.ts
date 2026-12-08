@@ -9,6 +9,7 @@ import {
   getAdminConfigFromEnv,
   InvalidTransitionError,
   LoginThrottledError,
+  ObstacleResolutionStorageError,
   ReportNotFoundError,
   resolveSigningKey,
   verifySessionToken,
@@ -72,6 +73,10 @@ export function isAdminAuthenticated(request: Request): boolean {
  * Maps domain and validation errors to clean JSON HTTP responses.
  */
 export function handleApiError(error: unknown): NextResponse {
+  if (error instanceof ObstacleResolutionStorageError) {
+    console.error('[api] obstacle resolution storage error:', error);
+    return NextResponse.json({ error: error.message }, { status: 503 });
+  }
   if (error instanceof PayloadTooLargeError) {
     return NextResponse.json({ error: error.message }, { status: 413 });
   }

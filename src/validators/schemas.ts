@@ -44,7 +44,7 @@ export type AdminLoginInput = z.infer<typeof adminLoginSchema>;
 
 export const adminReviewSchema = z
   .object({
-    action: z.enum(['verify', 'reject']),
+    action: z.enum(['verify', 'reject', 'resolve']),
   })
   .strict();
 

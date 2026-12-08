@@ -113,6 +113,7 @@ export async function submitObstacleReport(
     createdAt: now,
     updatedAt: now,
     reviewedAt: null,
+    resolvedAt: null,
   };
 
   await repo.saveReport(newReport);

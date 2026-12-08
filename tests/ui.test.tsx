@@ -53,6 +53,7 @@ describe('Navigator & Report Form UI (jsdom)', () => {
           graph,
           demoMode: true,
           verifiedObstacles: [],
+          statusStrip: { activeVerifiedObstacles: 0, pendingReports: 0 },
         }}
       />,
     );
@@ -106,6 +107,7 @@ describe('Navigator & Report Form UI (jsdom)', () => {
           graph,
           demoMode: true,
           verifiedObstacles: [],
+          statusStrip: { activeVerifiedObstacles: 0, pendingReports: 0 },
         }}
       />,
     );

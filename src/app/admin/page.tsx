@@ -75,7 +75,7 @@ export default function AdminPage() {
     setActionMessage(null);
   }
 
-  async function handleReview(reportId: string, action: 'verify' | 'reject') {
+  async function handleReview(reportId: string, action: 'verify' | 'reject' | 'resolve') {
     setBusyId(reportId);
     setActionMessage(null);
     try {
@@ -89,11 +89,10 @@ export default function AdminPage() {
         setActionMessage(json.error ?? 'Failed to update report.');
         return;
       }
-      setActionMessage(
-        action === 'verify'
-          ? 'Report verified. Affected campus path is now blocked in routing.'
-          : 'Report rejected. Campus path remains open.',
-      );
+      setActionMessage(action === 'verify'
+        ? 'Report verified. Affected campus path is now blocked in routing.'
+        : action === 'reject' ? 'Report rejected. Campus path remains open.'
+        : 'Report resolved. The affected campus path is open again.');
       await loadReports();
     } catch {
       setActionMessage('Network error while updating report.');
@@ -159,21 +158,12 @@ export default function AdminPage() {
     <div>
       <DemoBanner demoMode={data?.demoMode ?? false} />
 
-      <div
-        className="card"
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '1rem',
-        }}
-      >
+      <div className="card admin-heading">
         <div>
-          <h1 style={{ marginBottom: '0.25rem' }}>
+          <h1>
             Facilities Admin Dashboard
           </h1>
-          <p className="muted" style={{ margin: 0 }}>
+          <p className="muted">
             {pendingCount} pending report{pendingCount === 1 ? '' : 's'} •{' '}
             {reports.length} total
           </p>
@@ -186,6 +176,13 @@ export default function AdminPage() {
           Log Out
         </button>
       </div>
+
+      <section className="stats-grid" aria-label="Report statistics">
+        <div className="stat-card"><span>◷ Pending reports</span><strong>{pendingCount}</strong></div>
+        <div className="stat-card"><span>⛔ Active obstacles</span><strong>{reports.filter((r) => r.status === 'verified').length}</strong></div>
+        <div className="stat-card"><span>✓ Fixed reports</span><strong>{reports.filter((r) => r.status === 'resolved').length}</strong></div>
+        <div className="stat-card"><span>— Rejected reports</span><strong>{reports.filter((r) => r.status === 'rejected').length}</strong></div>
+      </section>
 
       {actionMessage && (
         <div
@@ -261,7 +258,7 @@ export default function AdminPage() {
                   <tr key={report.id}>
                     <td>
                       <span className={`badge badge-${report.status}`}>
-                        {report.status}
+                        {report.status === 'verified' ? '⛔ Verified' : report.status === 'resolved' ? '✓ Resolved' : report.status === 'pending' ? '◷ Pending' : '— Rejected'}
                       </span>
                     </td>
                     <td>
@@ -295,11 +292,17 @@ export default function AdminPage() {
                             Reject
                           </button>
                         </div>
+                      ) : report.status === 'verified' ? (
+                        <div className="action-row">
+                          <button type="button" className="btn btn-success" disabled={busyId === report.id} onClick={() => handleReview(report.id, 'resolve')}>
+                            Mark as fixed
+                          </button>
+                        </div>
                       ) : (
                         <span className="muted">
-                          Reviewed{' '}
-                          {report.reviewedAt
-                            ? new Date(report.reviewedAt).toLocaleString()
+                          {report.status === 'resolved' ? 'Resolved' : 'Reviewed'}{' '}
+                          {(report.resolvedAt ?? report.reviewedAt)
+                            ? new Date(report.resolvedAt ?? report.reviewedAt ?? '').toLocaleString()
                             : ''}
                         </span>
                       )}

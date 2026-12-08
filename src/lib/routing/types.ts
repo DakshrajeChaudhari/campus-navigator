@@ -54,6 +54,7 @@ export interface RouteStep {
   hasLift: boolean;
   surface: SurfaceType;
   lit: boolean;
+  slopePct: number;
 }
 
 export interface RouteResult {
@@ -69,6 +70,15 @@ export interface RouteResult {
   steps: RouteStep[];
   avoidedReasons: AvoidedReason[];
   blockingSummary: string | null;
+  comparison: {
+    unrestrictedDistanceM: number | null;
+    unrestrictedSteps: number | null;
+    accessibleSteps: number | null;
+    extraDistanceM: number | null;
+    steepestSlopePct: number | null;
+    estimatedWalkingMinutes: number | null;
+    walkingSpeedMps: number;
+  };
 }
 
 export class UnknownNodeError extends Error {

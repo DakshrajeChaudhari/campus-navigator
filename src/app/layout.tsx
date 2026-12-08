@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { SiteNavigation } from '@/components/SiteNavigation';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -22,21 +23,16 @@ export default function RootLayout({
         <header className="site-header">
           <div className="header-inner">
             <Link href="/" className="brand">
-              Accessible Campus Navigator
+              <svg className="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 36 12v16L20 37 4 28V12L20 3Z" fill="currentColor"/><path d="M12 22h6l4-8 6 12h-6" fill="none" stroke="var(--surface)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              <span>Accessible Campus Navigator</span>
             </Link>
-            <nav aria-label="Primary navigation" className="nav-links">
-              <Link href="/" className="nav-link">
-                Route Navigator
-              </Link>
-              <Link href="/admin" className="nav-link">
-                Admin Dashboard
-              </Link>
-            </nav>
+            <SiteNavigation />
           </div>
         </header>
         <main id="main-content" className="container">
           {children}
         </main>
+        <footer className="site-footer"><div className="footer-inner"><span>Accessible Campus Navigator</span><span>Clear paths. Confident journeys.</span></div></footer>
       </body>
     </html>
   );

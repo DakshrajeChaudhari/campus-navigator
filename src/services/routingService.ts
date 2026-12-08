@@ -16,6 +16,15 @@ export interface CampusSnapshot {
     category: string;
     reviewedAt: string | null;
   }>;
+  statusStrip: { activeVerifiedObstacles: number; pendingReports: number };
+}
+
+/** Summarizes active verified obstacles and pending reports for the home page. */
+export function getCampusStatusStrip(reports: readonly ObstacleReport[]): CampusSnapshot['statusStrip'] {
+  return {
+    activeVerifiedObstacles: reports.filter((report) => report.status === 'verified').length,
+    pendingReports: reports.filter((report) => report.status === 'pending').length,
+  };
 }
 
 /**
@@ -43,6 +52,7 @@ export async function getCampusSnapshot(
     graph,
     demoMode: repo.isDemoMode(),
     verifiedObstacles,
+    statusStrip: getCampusStatusStrip(reports),
   };
 }
 

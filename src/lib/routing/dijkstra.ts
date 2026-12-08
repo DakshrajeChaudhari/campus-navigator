@@ -1,4 +1,4 @@
-import type { ProfileId } from '@/config/constants';
+import { WALKING_SPEED_MPS, type ProfileId } from '@/config/constants';
 import { getCachedGraphIndex, type GraphIndex } from './graph';
 import { MinHeap } from './heap';
 import { evaluateEdgeForProfile } from './profiles';
@@ -61,6 +61,7 @@ export function findAccessibleRoute(
       steps: [],
       avoidedReasons: [],
       blockingSummary: null,
+      comparison: { unrestrictedDistanceM: 0, unrestrictedSteps: 0, accessibleSteps: 0, extraDistanceM: 0, steepestSlopePct: 0, estimatedWalkingMinutes: 0, walkingSpeedMps: WALKING_SPEED_MPS[profile] },
     };
   }
 
@@ -97,6 +98,7 @@ export function findAccessibleRoute(
       steps: [],
       avoidedReasons: blockedReasons,
       blockingSummary,
+      comparison: { unrestrictedDistanceM: baselineDistanceM, unrestrictedSteps: baseline.reachable ? baseline.edgesUsed.length : null, accessibleSteps: null, extraDistanceM: null, steepestSlopePct: null, estimatedWalkingMinutes: null, walkingSpeedMps: WALKING_SPEED_MPS[profile] },
     };
   }
 
@@ -130,6 +132,15 @@ export function findAccessibleRoute(
     steps,
     avoidedReasons,
     blockingSummary: null,
+    comparison: {
+      unrestrictedDistanceM: baselineDistanceM,
+      unrestrictedSteps: baseline.reachable ? baseline.edgesUsed.length : null,
+      accessibleSteps: accessible.edgesUsed.length,
+      extraDistanceM: detourExtraM,
+      steepestSlopePct: Math.max(0, ...accessible.edgesUsed.map((edge) => edge.slope_pct)),
+      estimatedWalkingMinutes: Math.round((accessible.totalDistanceM / WALKING_SPEED_MPS[profile] / 60) * 10) / 10,
+      walkingSpeedMps: WALKING_SPEED_MPS[profile],
+    },
   };
 }
 
@@ -270,6 +281,7 @@ function buildRouteSteps(
       hasLift: edge.has_lift,
       surface: edge.surface,
       lit: edge.lit,
+      slopePct: edge.slope_pct,
     };
   });
 }
