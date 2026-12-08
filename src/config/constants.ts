@@ -83,4 +83,4 @@ export const SECURITY_CONFIG = {
 export const HOTSPOT_MIN_REPORTS = 2;
 
 export const DEMO_MODE_BANNER_TEXT =
-  'Demo mode: Supabase is not configured — data resets when the server restarts.';
+  'Demo mode: no persistent storage connected — data resets when the server restarts.';
