@@ -1,21 +1,20 @@
 import type { CampusRepository } from './campusRepository';
+import { BlobCampusRepository } from './blobRepository';
 import { InMemoryCampusRepository } from './inMemoryRepository';
-import { UpstashCampusRepository } from './upstashRepository';
 
 const globalForRepo = globalThis as typeof globalThis & {
   __acnInMemoryRepo?: InMemoryCampusRepository;
 };
 
 /**
- * Returns the configured CampusRepository: Upstash Redis when credentials
- * are present, otherwise a shared in-memory repository (demo mode).
+ * Returns the configured CampusRepository: Vercel Blob when the token is
+ * present, otherwise a shared in-memory repository (demo mode).
  */
 export function getCampusRepository(): CampusRepository {
-  const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  const token = process.env.BLOB_READ_WRITE_TOKEN?.trim();
 
-  if (url && token) {
-    return new UpstashCampusRepository(url, token);
+  if (token) {
+    return new BlobCampusRepository(token);
   }
 
   if (!globalForRepo.__acnInMemoryRepo) {
@@ -38,5 +37,5 @@ export type {
   RerouteImpactIncrement,
   RerouteStats,
 } from './campusRepository';
+export { BlobCampusRepository } from './blobRepository';
 export { InMemoryCampusRepository } from './inMemoryRepository';
-export { UpstashCampusRepository } from './upstashRepository';

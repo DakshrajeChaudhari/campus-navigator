@@ -13,7 +13,7 @@ Students and staff with mobility or vision needs cannot tell which campus paths,
 src/app/            -> UI pages & thin API route handlers (no business logic)
 src/services/       -> Business logic (routing, reporting, admin auth & verification)
 src/validators/     -> Zod schemas (strict input validation, unknown field rejection)
-src/repositories/   -> Storage interface + Upstash Redis (REST) + In-memory fallback
+src/repositories/   -> Storage interface + Vercel Blob + In-memory fallback
 src/lib/routing/    -> Pure Dijkstra + binary-heap PQ + accessibility profiles + graph cache
 src/config/         -> Centralized constants, thresholds, limits, profile weights
 src/data/           -> Seeded campus graph JSON (~28-32 nodes)
@@ -146,7 +146,7 @@ accessible-campus-navigator/
 │   │   ├── campusRepository.ts
 │   │   ├── index.ts
 │   │   ├── inMemoryRepository.ts
-│   │   └── upstashRepository.ts
+│   │   └── blobRepository.ts
 │   ├── services/
 │   │   ├── adminService.ts
 │   │   ├── reportService.ts

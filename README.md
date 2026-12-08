@@ -17,7 +17,7 @@ Students and staff with mobility or vision needs cannot tell which campus paths,
 Strict layered TypeScript architecture:
 - `src/lib/routing/` — Pure Dijkstra shortest-path algorithm using a binary min-heap priority queue (skipping stale entries, $O((V + E) \log V)$), version-keyed adjacency list cache (safe on cold serverless starts), and profile evaluation rules.
 - `src/validators/` — Strict Zod schemas (`.strict()` rejects unknown fields) and 16 KB request body size cap.
-- `src/repositories/` — `CampusRepository` interface with `UpstashCampusRepository` (REST) and `InMemoryCampusRepository` fallback.
+- `src/repositories/` — `CampusRepository` interface with `BlobCampusRepository` (Vercel Blob) and `InMemoryCampusRepository` fallback.
 - `src/services/` — Business logic for routing, report deduplication/rate limiting/hotspots, and constant-time admin authentication + verification transitions.
 - `src/app/` — Next.js App Router UI and thin API route handlers.
 - `src/config/` — Centralized constants, thresholds, penalties, and security limits.
@@ -28,7 +28,7 @@ Strict layered TypeScript architecture:
 | `next` | Full-stack React framework (App Router + serverless API route handlers) for Vercel deployment. |
 | `react`, `react-dom` | UI rendering required by Next.js. |
 | `zod` | Strict runtime schema validation for all API inputs, rejecting malformed or unknown fields. |
-| `@upstash/redis` | Lightweight HTTP/REST Redis client for serverless persistence and distributed rate limiting without TCP connection pools. |
+| `@vercel/blob` | Object storage for persisting the campus graph, obstacle reports, reroute stats, and rate-limit buckets on Vercel without running a database or Redis instance. |
 | `vitest` (dev) | Fast TypeScript unit and integration test runner with zero-network dependency injection. |
 | `tsx` (dev) | Runs the TypeScript routing benchmark script (`scripts/benchmark.ts`). |
 | `typescript`, `eslint`, `eslint-config-next` (dev) | Strict type checking (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) and linting. |
@@ -52,15 +52,14 @@ npm run dev
 ```
 Open `http://localhost:3000` for the navigator and `http://localhost:3000/admin` for the admin dashboard.
 
-### Demo Mode (No Upstash Env Vars)
-If `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are omitted, the app automatically falls back to `InMemoryCampusRepository` and displays a visible **"Demo mode: Upstash Redis is not configured — data resets when the server restarts."** banner.
+### Demo Mode (No Vercel Blob Token)
+If `BLOB_READ_WRITE_TOKEN` is omitted, the app automatically falls back to `InMemoryCampusRepository` and displays a visible **"Demo mode: Vercel Blob storage is not configured — data resets when the server restarts."** banner.
 
 ## Environment Variables
 See [.env.example](file:///c:/Users/admin/Desktop/accessible-campus-navigator/.env.example):
 - `ADMIN_SECRET` — Shared facilities admin secret for `/admin` login.
 - `SESSION_SECRET` — Optional separate HMAC signing key for admin session cookies (if unset, derived via HMAC from `ADMIN_SECRET`).
-- `UPSTASH_REDIS_REST_URL` — Optional Upstash Redis REST URL.
-- `UPSTASH_REDIS_REST_TOKEN` — Optional Upstash Redis REST token.
+- `BLOB_READ_WRITE_TOKEN` — Vercel Blob read/write token. Injected automatically on Vercel once a Blob store is created; pull it locally with `vercel env pull .env.local`.
 
 ## Known Limitations
 See [SECURITY.md](file:///c:/Users/admin/Desktop/accessible-campus-navigator/SECURITY.md) for security and deployment limitations.
