@@ -24,6 +24,11 @@ alter table public.campus_reports enable row level security;
 revoke all on table public.campus_state from anon, authenticated;
 revoke all on table public.campus_reports from anon, authenticated;
 
+-- Belt and braces: make sure the service_role used by the server always has
+-- full access, even if default privileges were not inherited by these tables.
+grant all privileges on table public.campus_state to service_role;
+grant all privileges on table public.campus_reports to service_role;
+
 comment on table public.campus_state is
   'Small JSON documents: graph, reroute stats, rate-limit buckets.';
 comment on table public.campus_reports is
