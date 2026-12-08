@@ -18,6 +18,13 @@ export interface ObstacleReport {
   resolvedAt: string | null;
 }
 
+export interface ReportQuery {
+  status?: ReportStatus;
+  statuses?: readonly ReportStatus[];
+  limit?: number;
+  offset?: number;
+}
+
 export interface RateLimitResult {
   allowed: boolean;
   remaining: number;
@@ -51,15 +58,20 @@ export interface CampusRepository {
   isDemoMode(): boolean;
   getGraph(): Promise<CampusGraph>;
   saveGraph(graph: CampusGraph): Promise<void>;
-  getReports(): Promise<ObstacleReport[]>;
+  getReports(query?: ReportQuery): Promise<ObstacleReport[]>;
   getReportById(id: string): Promise<ObstacleReport | null>;
   saveReport(report: ObstacleReport): Promise<void>;
   updateReport(report: ObstacleReport): Promise<void>;
+  /** Atomically updates a report only while it has the expected status. */
+  transitionReport(report: ObstacleReport, expectedStatus: ReportStatus): Promise<boolean>;
   checkAndIncrementRateLimit(
     key: string,
     max: number,
     windowSec: number,
   ): Promise<RateLimitResult>;
+  getRateLimitStatus(key: string, max: number): Promise<RateLimitResult | null>;
+  revokeSession(token: string, expiresAtMs: number): Promise<void>;
+  isSessionRevoked(token: string): Promise<boolean>;
   getRerouteStats(): Promise<RerouteStats>;
   recordRerouteImpact(increment: RerouteImpactIncrement): Promise<RerouteStats>;
 }

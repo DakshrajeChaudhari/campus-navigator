@@ -5,7 +5,7 @@
   --surface-alt: #eaf0f6;
   --border: #c5d0dc;
   --text: #152338;
-  --text-muted: #46566b;
+  --text-muted: #3b4b61;
   --primary: #174a8b;
   --primary-hover: #103666;
   --danger: #a4232c;
@@ -66,6 +66,7 @@ h3 { font-size: 1.05rem; margin: var(--space-4) 0 var(--space-2); }
 .muted { color: var(--text-muted); font-size: var(--font-sm); }
 .field { margin-bottom: var(--space-4); }
 .field label { display: block; margin-bottom: var(--space-1); color: var(--text); font-weight: 700; }
+.field-error { display: block; margin-top: var(--space-1); color: var(--danger); font-weight: 700; }
 .field input, .field select, .field textarea { width: 100%; min-height: 44px; padding: var(--space-2) var(--space-3); color: var(--text); background: var(--surface); border: 1px solid var(--map-line); border-radius: var(--radius-sm); font: inherit; }
 .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: var(--space-2) var(--space-4); border: 1px solid transparent; border-radius: var(--radius-sm); font: inherit; font-weight: 750; cursor: pointer; transition: background-color .15s ease, transform .15s ease; }
 .btn:hover:not(:disabled) { transform: translateY(-1px); }
@@ -122,4 +123,15 @@ th { background: var(--surface-alt); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+@media (prefers-contrast: more) {
+  :root { --border: var(--text); --map-line: var(--text); }
+  .card, .metric-box, .comparison-card, .stat-card { border-width: 2px; }
+  :focus-visible { outline-width: 4px; }
+}
+@media (forced-colors: active) {
+  .card, .metric-box, .comparison-card, .stat-card, .map-wrapper { border: 1px solid CanvasText; }
+  .btn { border: 1px solid ButtonText; color: ButtonText; background: ButtonFace; forced-color-adjust: auto; }
+  :focus-visible { outline: 3px solid Highlight; }
+  .badge { border: 1px solid currentColor; }
 }

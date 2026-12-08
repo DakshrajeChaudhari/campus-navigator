@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { DemoBanner } from '@/components/DemoBanner';
 import type { ObstacleReport } from '@/repositories';
 import type { HotspotEntry } from '@/services/reportService';
@@ -9,8 +9,10 @@ interface AdminReportsResponse {
   reports: ObstacleReport[];
   hotspots: HotspotEntry[];
   demoMode: boolean;
+  nextCursor: number | null;
 }
 
+/** Renders the authenticated facilities dashboard and its report actions. */
 export default function AdminPage() {
   const [authenticated, setAuthenticated] = useState<boolean>(false);
   const [checkingAuth, setCheckingAuth] = useState<boolean>(true);
@@ -19,11 +21,21 @@ export default function AdminPage() {
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [data, setData] = useState<AdminReportsResponse | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [reportStatus, setReportStatus] = useState('');
+  const [cursor, setCursor] = useState(0);
+  const authErrorRef = useRef<HTMLDivElement>(null);
 
-  const loadReports = useCallback(async () => {
+  useEffect(() => {
+    if (authError) authErrorRef.current?.focus();
+  }, [authError]);
+
+  const loadReports = useCallback(async (pageCursor = 0, status = reportStatus) => {
+    setCursor(pageCursor);
     setCheckingAuth(true);
     try {
-      const res = await fetch('/api/admin/reports', { cache: 'no-store' });
+      const params = new URLSearchParams({ limit: '50', cursor: String(pageCursor) });
+      if (status) params.set('status', status);
+      const res = await fetch(`/api/admin/reports?${params}`, { cache: 'no-store' });
       if (res.status === 401) {
         setAuthenticated(false);
         setData(null);
@@ -39,7 +51,7 @@ export default function AdminPage() {
     } finally {
       setCheckingAuth(false);
     }
-  }, []);
+  }, [reportStatus]);
 
   useEffect(() => {
     void loadReports();
@@ -125,7 +137,7 @@ export default function AdminPage() {
 
         <form onSubmit={handleLogin}>
           <div className="field">
-            <label htmlFor="admin-secret">Admin Secret</label>
+            <label htmlFor="admin-secret">Admin Secret (required)</label>
             <input
               id="admin-secret"
               type="password"
@@ -133,6 +145,8 @@ export default function AdminPage() {
               onChange={(e) => setSecret(e.target.value)}
               autoComplete="current-password"
               required
+              aria-invalid={authError ? true : undefined}
+              aria-describedby={authError ? 'admin-login-error' : undefined}
             />
           </div>
 
@@ -141,7 +155,7 @@ export default function AdminPage() {
           </button>
 
           {authError && (
-            <div className="alert alert-error" role="alert">
+            <div id="admin-login-error" className="alert alert-error" role="alert" tabIndex={-1} ref={authErrorRef}>
               {authError}
             </div>
           )}
@@ -163,7 +177,7 @@ export default function AdminPage() {
           <h1>
             Facilities Admin Dashboard
           </h1>
-          <p className="muted">
+          <p className="muted" aria-live="polite">
             {pendingCount} pending report{pendingCount === 1 ? '' : 's'} •{' '}
             {reports.length} total
           </p>
@@ -239,6 +253,18 @@ export default function AdminPage() {
         aria-labelledby="queue-heading"
       >
         <h2 id="queue-heading">Obstacle Reports Queue</h2>
+        <div className="field">
+          <label htmlFor="report-status-filter">Filter by status</label>
+          <select id="report-status-filter" value={reportStatus} onChange={(event) => {
+            const status = event.target.value;
+            setReportStatus(status);
+            void loadReports(0, status);
+          }}>
+            <option value="">All reports</option>
+            <option value="pending">Pending</option><option value="verified">Verified</option>
+            <option value="resolved">Resolved</option><option value="rejected">Rejected</option>
+          </select>
+        </div>
         {reports.length === 0 ? (
           <p className="muted">No obstacle reports submitted yet.</p>
         ) : (
@@ -314,6 +340,10 @@ export default function AdminPage() {
           </div>
         )}
       </section>
+      <nav className="action-row" aria-label="Report pages">
+        <button type="button" className="btn btn-secondary" disabled={cursor === 0 || checkingAuth} onClick={() => void loadReports(Math.max(0, cursor - 50))}>Previous reports</button>
+        <button type="button" className="btn btn-secondary" disabled={!data?.nextCursor || checkingAuth} onClick={() => void loadReports(data?.nextCursor ?? cursor + 50)}>Next reports</button>
+      </nav>
     </div>
   );
 }

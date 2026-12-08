@@ -85,6 +85,7 @@ export const SECURITY_CONFIG = {
   reportRateLimitWindowSec: 60,
   adminLoginMaxAttempts: 5,
   adminLoginWindowSec: 300,
+  adminGlobalFailedAttemptsMax: 40,
   adminSessionTtlSec: 3600,
   adminCookieName: 'acn_admin_session',
 } as const;

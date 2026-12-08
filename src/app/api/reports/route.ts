@@ -2,9 +2,12 @@ import { NextResponse } from 'next/server';
 import { getCampusRepository } from '@/repositories';
 import { submitObstacleReport } from '@/services/reportService';
 import { createReportSchema, readJsonWithLimit } from '@/validators/schemas';
-import { getClientIp, handleApiError } from '../_helpers';
+import { getClientIp, handleApiError, rejectCrossSiteRequest } from '../_helpers';
 
+/** Validates and stores a new campus obstacle report. */
 export async function POST(request: Request): Promise<NextResponse> {
+  const rejected = rejectCrossSiteRequest(request);
+  if (rejected) return rejected;
   try {
     const rawBody = await readJsonWithLimit(request);
     const input = createReportSchema.parse(rawBody);

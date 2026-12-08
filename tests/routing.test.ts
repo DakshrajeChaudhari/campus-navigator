@@ -227,4 +227,24 @@ describe('Routing Engine (S1)', () => {
     expect(updatedResult.path).toContain('library-ramp');
     expect(updatedResult.path).not.toContain('library-lift');
   });
+
+  it('routes safely for every profile and every seed node pair', () => {
+    const graph = cloneGraph();
+    const profiles: ProfileId[] = ['wheelchair', 'crutches', 'stroller', 'low-vision', 'default'];
+    for (const profile of profiles) {
+      for (const start of graph.nodes) {
+        for (const end of graph.nodes) {
+          const route = findAccessibleRoute(graph, start.id, end.id, profile);
+          expect(route.totalDistanceM).toBeGreaterThanOrEqual(0);
+          if (route.reachable) {
+            expect(route.path[0]).toBe(start.id);
+            expect(route.path.at(-1)).toBe(end.id);
+          } else {
+            expect(route.path).toEqual([]);
+          }
+          if (start.id === end.id) expect(route.steps).toHaveLength(0);
+        }
+      }
+    }
+  });
 });

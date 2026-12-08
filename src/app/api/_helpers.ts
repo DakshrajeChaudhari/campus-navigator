@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getCampusRepository } from '@/repositories';
 import { ZodError } from 'zod';
 import { SECURITY_CONFIG } from '@/config/constants';
 import { UnknownNodeError } from '@/lib/routing';
@@ -18,20 +19,41 @@ import {
   RateLimitExceededError,
   UnknownEdgeError,
 } from '@/services/reportService';
-import { MalformedJsonError, PayloadTooLargeError } from '@/validators/schemas';
+import { MalformedJsonError, PayloadTooLargeError, UnsupportedMediaTypeError } from '@/validators/schemas';
 
 /**
  * Extracts best-effort client IP from request headers.
  */
 export function getClientIp(request: Request): string {
+  const vercelAddress = request.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim();
+  if (vercelAddress) return vercelAddress;
+  const realAddress = request.headers.get('x-real-ip')?.trim();
+  if (realAddress) return realAddress;
   const forwarded = request.headers.get('x-forwarded-for');
   if (forwarded) {
-    const first = forwarded.split(',')[0]?.trim();
-    if (first) {
-      return first;
+    const hops = forwarded.split(',').map((hop) => hop.trim()).filter(Boolean);
+    const last = hops.at(-1);
+    if (last) return last;
+  }
+  return '127.0.0.1';
+}
+
+/** Rejects state-changing browser requests that claim a cross-site origin. */
+export function rejectCrossSiteRequest(request: Request): NextResponse | null {
+  if (request.headers.get('sec-fetch-site')?.toLowerCase() === 'cross-site') {
+    return NextResponse.json({ error: 'Cross-site request rejected' }, { status: 403 });
+  }
+  const origin = request.headers.get('origin');
+  if (origin) {
+    try {
+      if (new URL(origin).origin !== new URL(request.url).origin) {
+        return NextResponse.json({ error: 'Cross-site request rejected' }, { status: 403 });
+      }
+    } catch {
+      return NextResponse.json({ error: 'Invalid request origin' }, { status: 403 });
     }
   }
-  return request.headers.get('x-real-ip')?.trim() || '127.0.0.1';
+  return null;
 }
 
 /**
@@ -59,20 +81,27 @@ export function getCookieValue(request: Request, name: string): string | null {
 /**
  * Verifies that the incoming request carries a valid, non-expired admin session cookie.
  */
-export function isAdminAuthenticated(request: Request): boolean {
+export async function isAdminAuthenticated(request: Request): Promise<boolean> {
   const config = getAdminConfigFromEnv();
   if (!config.adminSecret) {
     return false;
   }
   const token = getCookieValue(request, SECURITY_CONFIG.adminCookieName);
-  const signingKey = resolveSigningKey(config);
-  return verifySessionToken(token, signingKey);
+  try {
+    const signingKey = resolveSigningKey(config);
+    return Boolean(token && verifySessionToken(token, signingKey) && !(await getCampusRepository().isSessionRevoked(token)));
+  } catch {
+    return false;
+  }
 }
 
 /**
  * Maps domain and validation errors to clean JSON HTTP responses.
  */
 export function handleApiError(error: unknown): NextResponse {
+  if (error instanceof UnsupportedMediaTypeError) {
+    return NextResponse.json({ error: error.message }, { status: 415 });
+  }
   if (error instanceof ObstacleResolutionStorageError) {
     console.error('[api] obstacle resolution storage error:', error);
     return NextResponse.json({ error: error.message }, { status: 503 });

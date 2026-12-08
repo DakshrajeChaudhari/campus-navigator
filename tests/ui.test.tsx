@@ -62,13 +62,14 @@ describe('Navigator & Report Form UI (jsdom)', () => {
     await waitFor(() => {
       expect(screen.getByText('265 m')).toBeTruthy();
     });
+    expect(document.querySelector('.steps-list')?.textContent).toContain('Library Lift');
 
     const startSelect = screen.getByLabelText(
-      'Start Location',
+      /Start Location/,
     ) as HTMLSelectElement;
-    const endSelect = screen.getByLabelText('Destination') as HTMLSelectElement;
+    const endSelect = screen.getByLabelText(/Destination/) as HTMLSelectElement;
     const profileSelect = screen.getByLabelText(
-      'Accessibility Profile',
+      /Accessibility Profile/,
     ) as HTMLSelectElement;
 
     // 1. Change Start Location to east-gate
@@ -97,6 +98,7 @@ describe('Navigator & Report Form UI (jsdom)', () => {
     await waitFor(() => {
       expect(screen.getAllByText('260 m').length).toBeGreaterThan(0);
     });
+    expect(document.querySelector('.steps-list')?.textContent).toContain('Library Front Steps');
   });
 
   it('allows changing Path Segment and Obstacle Category dropdowns in the Report Form', async () => {
@@ -113,10 +115,10 @@ describe('Navigator & Report Form UI (jsdom)', () => {
     );
 
     const edgeSelect = screen.getByLabelText(
-      'Path Segment / Facility',
+      /Path Segment \/ Facility/,
     ) as HTMLSelectElement;
     const categorySelect = screen.getByLabelText(
-      'Obstacle Category',
+      /Obstacle Category/,
     ) as HTMLSelectElement;
 
     await user.selectOptions(edgeSelect, 'e-main-central');

@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import Script from 'next/script';
+import { headers } from 'next/headers';
 import { SiteNavigation } from '@/components/SiteNavigation';
 import './globals.css';
 
@@ -9,14 +11,17 @@ export const metadata: Metadata = {
     'Live accessible campus routing around verified obstacles, tailored to your mobility or vision profile.',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
+  const bootstrapScript = "document.documentElement.dataset.jsEnabled = 'true';";
   return (
     <html lang="en">
       <body>
+        <Script id="acn-nonce-bootstrap" nonce={nonce} strategy="beforeInteractive">{bootstrapScript}</Script>
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>

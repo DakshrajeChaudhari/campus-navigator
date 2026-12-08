@@ -9,6 +9,7 @@ import {
   parseStoredRerouteStats,
   type CampusRepository,
   type ObstacleReport,
+  type ReportQuery,
   type RateLimitResult,
   type RerouteImpactIncrement,
   type RerouteStats,
@@ -21,6 +22,7 @@ const STATE_KEY = {
   graph: 'graph',
   rerouteStats: 'reroute_stats',
   rateLimits: 'rate_limits',
+  revokedSessions: 'revoked_sessions',
 } as const;
 
 interface RateLimitBucket {
@@ -81,10 +83,15 @@ export class SupabaseCampusRepository implements CampusRepository {
     await this.writeState(STATE_KEY.graph, validated);
   }
 
-  public async getReports(): Promise<ObstacleReport[]> {
-    const { data, error } = await this.client
-      .from(REPORTS_TABLE)
-      .select('payload');
+  public async getReports(query: ReportQuery = {}): Promise<ObstacleReport[]> {
+    let request = this.client.from(REPORTS_TABLE).select('payload').order('updated_at', { ascending: false });
+    if (query.status) request = request.eq('payload->>status', query.status);
+    else if (query.statuses) request = request.in('payload->>status', [...query.statuses]);
+    if (query.limit !== undefined) {
+      const offset = query.offset ?? 0;
+      request = request.range(offset, offset + query.limit - 1);
+    }
+    const { data, error } = await request;
 
     if (error) {
       throw storageError('read', error.message);
@@ -93,9 +100,7 @@ export class SupabaseCampusRepository implements CampusRepository {
     const payloads = (data ?? []).map(
       (row) => (row as { payload: unknown }).payload,
     );
-    return parseStoredReports(payloads).sort((a, b) =>
-      b.createdAt.localeCompare(a.createdAt),
-    );
+    return parseStoredReports(payloads).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
   public async getReportById(id: string): Promise<ObstacleReport | null> {
@@ -124,6 +129,17 @@ export class SupabaseCampusRepository implements CampusRepository {
 
   public async updateReport(report: ObstacleReport): Promise<void> {
     await this.upsertReport(report);
+  }
+
+  /** Atomically updates a report only when its stored status still matches. */
+  public async transitionReport(report: ObstacleReport, expectedStatus: ObstacleReport['status']): Promise<boolean> {
+    const { data, error } = await this.client.from(REPORTS_TABLE)
+      .update({ payload: report, updated_at: new Date().toISOString() })
+      .eq('id', report.id)
+      .eq('payload->>status', expectedStatus)
+      .select('id');
+    if (error) throw storageError('transition', error.message);
+    return Array.isArray(data) && data.length > 0;
   }
 
   public async checkAndIncrementRateLimit(
@@ -169,6 +185,32 @@ export class SupabaseCampusRepository implements CampusRepository {
       remaining: Math.max(0, max - existing.count),
       resetAtMs: existing.resetAtMs,
     };
+  }
+
+  public async getRateLimitStatus(key: string, max: number): Promise<RateLimitResult | null> {
+    const stored = await this.readState(STATE_KEY.rateLimits);
+    if (typeof stored !== 'object' || stored === null || Array.isArray(stored)) return null;
+    const bucket = (stored as Record<string, unknown>)[key] as Partial<RateLimitBucket> | undefined;
+    if (!bucket || typeof bucket.count !== 'number' || typeof bucket.resetAtMs !== 'number' || Date.now() >= bucket.resetAtMs) return null;
+    return { allowed: bucket.count < max, remaining: Math.max(0, max - bucket.count), resetAtMs: bucket.resetAtMs };
+  }
+
+  public async revokeSession(token: string, expiresAtMs: number): Promise<void> {
+    const stored = await this.readState(STATE_KEY.revokedSessions);
+    const sessions = typeof stored === 'object' && stored !== null && !Array.isArray(stored)
+      ? { ...(stored as Record<string, number>) } : {};
+    for (const [savedToken, expiry] of Object.entries(sessions)) {
+      if (expiry <= Date.now()) delete sessions[savedToken];
+    }
+    sessions[token] = expiresAtMs;
+    await this.writeState(STATE_KEY.revokedSessions, sessions);
+  }
+
+  public async isSessionRevoked(token: string): Promise<boolean> {
+    const stored = await this.readState(STATE_KEY.revokedSessions);
+    if (typeof stored !== 'object' || stored === null || Array.isArray(stored)) return false;
+    const expiry = (stored as Record<string, unknown>)[token];
+    return typeof expiry === 'number' && expiry > Date.now();
   }
 
   public async getRerouteStats(): Promise<RerouteStats> {

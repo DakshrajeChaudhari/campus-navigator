@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+/** Renders the shared site header and current-page navigation indicator. */
 export function SiteNavigation() {
   const pathname = usePathname();
   return <nav aria-label="Primary navigation" className="nav-links">

@@ -7,16 +7,23 @@ import {
   loginAdmin,
   LoginThrottledError,
   verifySessionToken,
+  AdminConfigError,
+  resolveSigningKey,
 } from '@/services/adminService';
 import {
   createReportSchema,
   MalformedJsonError,
   PayloadTooLargeError,
+  UnsupportedMediaTypeError,
   readJsonWithLimit,
   routeQuerySchema,
 } from '@/validators/schemas';
 import { GET as adminReportsGet } from '@/app/api/admin/reports/route';
 import { PATCH as adminReportPatch } from '@/app/api/admin/reports/[id]/route';
+import { GET as healthGet } from '@/app/api/health/route';
+import { getClientIp, rejectCrossSiteRequest } from '@/app/api/_helpers';
+import { NextRequest } from 'next/server';
+import { middleware } from '../middleware';
 
 const SIGNING_KEY = 'test-signing-key-for-security-suite';
 
@@ -59,6 +66,57 @@ describe('Security, Validation & Auth (S5)', () => {
     ).toThrow();
   });
 
+  it('strips control characters from bounded report text', () => {
+    const parsed = createReportSchema.parse({
+      edgeId: 'e-lib-plaza-lift', title: 'Lift\u0000 outage',
+      description: 'Lift is\u0007 broken today.', category: 'lift_outage',
+    });
+    expect(parsed.title).toBe('Lift outage');
+    expect(parsed.description).toBe('Lift is broken today.');
+    expect(() => createReportSchema.parse({ edgeId: 'e', title: 'x'.repeat(121), description: 'valid length description', category: 'lighting' })).toThrow();
+  });
+
+  it('returns only public-safe health fields', async () => {
+    const response = await healthGet();
+    const body = await response.json() as Record<string, unknown>;
+    expect(Object.keys(body).sort()).toEqual(['ok', 'storage', 'timestamp']);
+    expect(body.storage).toBe('memory');
+  });
+
+  it('uses trusted IP headers and the last forwarded hop fallback', () => {
+    expect(getClientIp(new Request('https://campus.test', { headers: {
+      'x-vercel-forwarded-for': '198.51.100.7', 'x-real-ip': '203.0.113.4', 'x-forwarded-for': '192.0.2.1, 192.0.2.2',
+    } }))).toBe('198.51.100.7');
+    expect(getClientIp(new Request('https://campus.test', { headers: {
+      'x-real-ip': '203.0.113.4', 'x-forwarded-for': '192.0.2.1, 192.0.2.2',
+    } }))).toBe('203.0.113.4');
+    expect(getClientIp(new Request('https://campus.test', { headers: {
+      'x-forwarded-for': '192.0.2.1, 192.0.2.2',
+    } }))).toBe('192.0.2.2');
+  });
+
+  it('rejects cross-site origin and fetch metadata headers', () => {
+    expect(rejectCrossSiteRequest(new Request('https://campus.test/api/reports', { method: 'POST', headers: { origin: 'https://attacker.test' } }))?.status).toBe(403);
+    expect(rejectCrossSiteRequest(new Request('https://campus.test/api/reports', { method: 'POST', headers: { 'sec-fetch-site': 'cross-site' } }))?.status).toBe(403);
+    expect(rejectCrossSiteRequest(new Request('https://campus.test/api/reports', { method: 'POST', headers: { origin: 'https://campus.test', 'sec-fetch-site': 'same-origin' } }))).toBeNull();
+  });
+
+  it('creates a per-request CSP nonce without allowing inline scripts', () => {
+    const response = middleware(new NextRequest('https://campus.test/'));
+    const policy = response.headers.get('content-security-policy') ?? '';
+    const nonceSource = policy.match(/'nonce-[^']+'/)?.[0];
+    expect(nonceSource).toBeTruthy();
+    expect(policy.match(/script-src ([^;]+)/)?.[1]).not.toContain('unsafe-inline');
+  });
+
+  it('requires strong production secrets', async () => {
+    const repo = new InMemoryCampusRepository();
+    await expect(loginAdmin(repo, 'weak', '127.0.0.1', { adminSecret: 'weak', sessionSecret: 'session-key' }, true)).rejects.toThrow(AdminConfigError);
+    await expect(loginAdmin(repo, 'strong-enough-secret', '127.0.0.1', { adminSecret: 'strong-enough-secret', sessionSecret: undefined }, true)).rejects.toThrow(AdminConfigError);
+    expect(() => resolveSigningKey({ adminSecret: 'development-secret', sessionSecret: undefined }, false)).not.toThrow();
+    expect(() => resolveSigningKey({ adminSecret: 'production-secret', sessionSecret: undefined }, true)).toThrow(AdminConfigError);
+  });
+
   it('rejects oversized request bodies and malformed JSON', async () => {
     const oversizedPayload = JSON.stringify({
       title: 'a'.repeat(SECURITY_CONFIG.maxRequestBodyBytes + 100),
@@ -82,6 +140,10 @@ describe('Security, Validation & Auth (S5)', () => {
     await expect(readJsonWithLimit(malformedReq)).rejects.toThrow(
       MalformedJsonError,
     );
+    const wrongType = new Request('http://localhost/api/reports', {
+      method: 'POST', body: '{"title":"x"}', headers: { 'content-type': 'text/plain' },
+    });
+    await expect(readJsonWithLimit(wrongType)).rejects.toThrow(UnsupportedMediaTypeError);
   });
 
   it('rejects missing, expired, or tampered session tokens', () => {
@@ -152,5 +214,14 @@ describe('Security, Validation & Auth (S5)', () => {
     expect(constantTimeCompare('abc', 'abc')).toBe(true);
     expect(constantTimeCompare('abc', 'abcd')).toBe(false);
     expect(constantTimeCompare('', 'abc')).toBe(false);
+  });
+
+  it('applies a shared failed-login ceiling across IP addresses', async () => {
+    const repo = new InMemoryCampusRepository();
+    const env = { adminSecret: 'strong-enough-secret', sessionSecret: 'session-key' };
+    for (let attempt = 0; attempt < SECURITY_CONFIG.adminGlobalFailedAttemptsMax; attempt += 1) {
+      await expect(loginAdmin(repo, 'wrong-secret', `10.0.0.${attempt}`, env)).rejects.toThrow();
+    }
+    await expect(loginAdmin(repo, 'wrong-secret', '10.0.1.1', env)).rejects.toThrow(LoginThrottledError);
   });
 });

@@ -4,6 +4,7 @@ import { POST as adminLoginPost } from '@/app/api/admin/login/route';
 import { GET as adminReportsGet } from '@/app/api/admin/reports/route';
 import { PATCH as adminReportPatch } from '@/app/api/admin/reports/[id]/route';
 import { POST as routePost } from '@/app/api/route/route';
+import { POST as adminLogoutPost } from '@/app/api/admin/logout/route';
 
 describe('HTTP Route Handlers End-to-End Integration', () => {
   const originalAdminSecret = process.env.ADMIN_SECRET;
@@ -107,5 +108,20 @@ describe('HTTP Route Handlers End-to-End Integration', () => {
         (r) => r.reason === 'Avoided Library Lift: out of service',
       ),
     ).toBe(true);
+
+    const logoutRes = await adminLogoutPost(new Request('http://localhost/api/admin/logout', {
+      method: 'POST', headers: { cookie: cookiePair },
+    }));
+    expect(logoutRes.status).toBe(200);
+    const afterLogout = await adminReportsGet(new Request('http://localhost/api/admin/reports', { headers: { cookie: cookiePair } }));
+    expect(afterLogout.status).toBe(401);
+  });
+
+  it('rejects cross-origin state-changing requests', async () => {
+    const response = await submitReportPost(new Request('http://localhost/api/reports', {
+      method: 'POST', headers: { origin: 'https://attacker.example', 'content-type': 'application/json' },
+      body: JSON.stringify({ edgeId: 'e-lib-plaza-lift', title: 'Lift out', description: 'The campus lift stopped working.', category: 'lift_outage' }),
+    }));
+    expect(response.status).toBe(403);
   });
 });

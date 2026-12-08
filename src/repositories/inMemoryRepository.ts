@@ -7,6 +7,7 @@ import {
   parseStoredRerouteStats,
   type CampusRepository,
   type ObstacleReport,
+  type ReportQuery,
   type RateLimitResult,
   type RerouteImpactIncrement,
   type RerouteStats,
@@ -24,6 +25,7 @@ export class InMemoryCampusRepository implements CampusRepository {
   private graph: CampusGraph;
   private readonly reports = new Map<string, ObstacleReport>();
   private readonly rateLimits = new Map<string, RateLimitBucket>();
+  private readonly revokedSessions = new Map<string, number>();
   private rerouteStats: RerouteStats = createEmptyRerouteStats();
 
   constructor(initialGraph?: CampusGraph) {
@@ -43,11 +45,14 @@ export class InMemoryCampusRepository implements CampusRepository {
     this.graph = parseStoredGraph(structuredClone(graph));
   }
 
-  public async getReports(): Promise<ObstacleReport[]> {
+  public async getReports(query: ReportQuery = {}): Promise<ObstacleReport[]> {
+    const statuses = query.statuses ?? (query.status ? [query.status] : undefined);
     const list = Array.from(this.reports.values()).map((r) => ({ ...r }));
-    return parseStoredReports(list).sort((a, b) =>
-      b.createdAt.localeCompare(a.createdAt),
-    );
+    const filtered = parseStoredReports(list)
+      .filter((report) => !statuses || statuses.includes(report.status))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const offset = query.offset ?? 0;
+    return query.limit === undefined ? filtered.slice(offset) : filtered.slice(offset, offset + query.limit);
   }
 
   public async getReportById(id: string): Promise<ObstacleReport | null> {
@@ -61,6 +66,14 @@ export class InMemoryCampusRepository implements CampusRepository {
 
   public async updateReport(report: ObstacleReport): Promise<void> {
     this.reports.set(report.id, { ...report });
+  }
+
+  /** Atomically updates a report only while it has the expected status. */
+  public async transitionReport(report: ObstacleReport, expectedStatus: ObstacleReport['status']): Promise<boolean> {
+    const current = this.reports.get(report.id);
+    if (!current || current.status !== expectedStatus) return false;
+    this.reports.set(report.id, { ...report });
+    return true;
   }
 
   public async checkAndIncrementRateLimit(
@@ -88,6 +101,23 @@ export class InMemoryCampusRepository implements CampusRepository {
       remaining: Math.max(0, max - existing.count),
       resetAtMs: existing.resetAtMs,
     };
+  }
+
+  public async getRateLimitStatus(key: string, max: number): Promise<RateLimitResult | null> {
+    const bucket = this.rateLimits.get(key);
+    if (!bucket || Date.now() >= bucket.resetAtMs) return null;
+    return { allowed: bucket.count < max, remaining: Math.max(0, max - bucket.count), resetAtMs: bucket.resetAtMs };
+  }
+
+  public async revokeSession(token: string, expiresAtMs: number): Promise<void> {
+    this.revokedSessions.set(token, expiresAtMs);
+  }
+
+  public async isSessionRevoked(token: string): Promise<boolean> {
+    for (const [savedToken, expiry] of this.revokedSessions) {
+      if (Date.now() >= expiry) this.revokedSessions.delete(savedToken);
+    }
+    return this.revokedSessions.has(token);
   }
 
   public async getRerouteStats(): Promise<RerouteStats> {

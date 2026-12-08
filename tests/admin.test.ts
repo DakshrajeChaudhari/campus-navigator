@@ -175,6 +175,69 @@ describe('Admin Workflow & End-to-End Demo Flow (S2)', () => {
     await expect(reviewObstacleReport(repo, 'unknown-id', 'resolve')).rejects.toThrow(ReportNotFoundError);
   });
 
+  it('keeps the shared path blocked when another verified report covers its reverse edge', async () => {
+    const submitted = await submitObstacleReport(repo, {
+      edgeId: 'e-lib-plaza-lift', title: 'Library lift outage',
+      description: 'The lift is not working.', category: 'lift_outage',
+    }, '127.0.0.1');
+    const verified = await reviewObstacleReport(repo, submitted.report.id, 'verify');
+    await repo.saveReport({
+      ...verified,
+      id: 'reverse-edge-report',
+      edgeId: 'e-lib-plaza-lift-rev',
+      status: 'verified',
+      dedupeKey: 'reverse-edge-report',
+    });
+
+    const resolved = await reviewObstacleReport(repo, submitted.report.id, 'resolve');
+    expect(resolved.status).toBe('resolved');
+    const graph = await repo.getGraph();
+    expect(graph.edges.find((edge) => edge.id === 'e-lib-plaza-lift')?.status).toBe('blocked');
+    expect(graph.edges.find((edge) => edge.id === 'e-lib-plaza-lift-rev')?.status).toBe('blocked');
+  });
+
+  it('allows only one simultaneous review transition for a pending report', async () => {
+    const submitted = await submitObstacleReport(repo, {
+      edgeId: 'e-lib-plaza-lift', title: 'Concurrent lift report',
+      description: 'The lift is currently out of service.', category: 'lift_outage',
+    }, '127.0.0.1');
+    const results = await Promise.allSettled([
+      reviewObstacleReport(repo, submitted.report.id, 'verify'),
+      reviewObstacleReport(repo, submitted.report.id, 'reject'),
+    ]);
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+  });
+
+  it('restores the pending status when graph persistence fails during verification', async () => {
+    const submitted = await submitObstacleReport(repo, {
+      edgeId: 'e-lib-plaza-lift', title: 'Verification storage fault',
+      description: 'The lift is currently out of service.', category: 'lift_outage',
+    }, '127.0.0.1');
+    repo.saveGraph = async () => { throw new Error('graph storage failure'); };
+    await expect(reviewObstacleReport(repo, submitted.report.id, 'verify')).rejects.toThrow('graph storage failure');
+    expect((await repo.getReportById(submitted.report.id))?.status).toBe('pending');
+  });
+
+  it('restores the pending status when graph lookup fails during verification', async () => {
+    const submitted = await submitObstacleReport(repo, {
+      edgeId: 'e-lib-plaza-lift', title: 'Graph read fault',
+      description: 'The lift is currently out of service.', category: 'lift_outage',
+    }, '127.0.0.1');
+    repo.getGraph = async () => { throw new Error('graph unavailable'); };
+    await expect(reviewObstacleReport(repo, submitted.report.id, 'verify')).rejects.toThrow('graph unavailable');
+    expect((await repo.getReportById(submitted.report.id))?.status).toBe('pending');
+  });
+
+  it('reports a resolution storage failure when compare-and-set storage rejects', async () => {
+    const submitted = await submitObstacleReport(repo, {
+      edgeId: 'e-lib-plaza-lift', title: 'Resolution storage fault',
+      description: 'The lift is currently out of service.', category: 'lift_outage',
+    }, '127.0.0.1');
+    await reviewObstacleReport(repo, submitted.report.id, 'verify');
+    repo.transitionReport = async () => { throw new Error('storage unavailable'); };
+    await expect(reviewObstacleReport(repo, submitted.report.id, 'resolve')).rejects.toThrow('Could not save the resolved obstacle');
+  });
+
   it('refuses to resolve pending and rejected reports', async () => {
     const pending = await submitObstacleReport(repo, {
       edgeId: 'e-lib-plaza-lift', title: 'Lift not working',
@@ -195,7 +258,15 @@ describe('Admin Workflow & End-to-End Demo Flow (S2)', () => {
       description: 'Lift is not working.', category: 'lift_outage',
     }, '127.0.0.1');
     await reviewObstacleReport(repo, submitted.report.id, 'verify');
-    repo.updateReport = async () => { throw new Error('storage rejected write'); };
+    const saveGraph = repo.saveGraph.bind(repo);
+    let failNextSave = true;
+    repo.saveGraph = async (graph) => {
+      if (failNextSave) {
+        failNextSave = false;
+        throw new Error('storage rejected write');
+      }
+      await saveGraph(graph);
+    };
     await expect(reviewObstacleReport(repo, submitted.report.id, 'resolve')).rejects.toThrow('Could not save the resolved obstacle');
     expect((await repo.getReportById(submitted.report.id))?.status).toBe('verified');
     expect((await repo.getGraph()).edges.find((edge) => edge.id === 'e-lib-plaza-lift')?.status).toBe('blocked');

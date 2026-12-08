@@ -3,9 +3,12 @@ import { SECURITY_CONFIG } from '@/config/constants';
 import { getCampusRepository } from '@/repositories';
 import { loginAdmin } from '@/services/adminService';
 import { adminLoginSchema, readJsonWithLimit } from '@/validators/schemas';
-import { getClientIp, handleApiError } from '../../_helpers';
+import { getClientIp, handleApiError, rejectCrossSiteRequest } from '../../_helpers';
 
+/** Validates credentials and issues an admin session cookie. */
 export async function POST(request: Request): Promise<NextResponse> {
+  const rejected = rejectCrossSiteRequest(request);
+  if (rejected) return rejected;
   try {
     const rawBody = await readJsonWithLimit(request);
     const input = adminLoginSchema.parse(rawBody);

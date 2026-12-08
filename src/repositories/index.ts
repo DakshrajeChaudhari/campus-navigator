@@ -58,6 +58,7 @@ export type {
   RateLimitResult,
   RerouteImpactIncrement,
   RerouteStats,
+  ReportQuery,
 } from './campusRepository';
 export { InMemoryCampusRepository } from './inMemoryRepository';
 export { SupabaseCampusRepository } from './supabaseRepository';

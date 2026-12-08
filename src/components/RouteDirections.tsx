@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RouteResult } from '@/lib/routing';
 
 interface RouteDirectionsProps {
@@ -7,12 +7,19 @@ interface RouteDirectionsProps {
   loading: boolean;
 }
 
+/** Presents route comparison, avoided obstacles, and copyable directions. */
 export function RouteDirections({
   route,
   error,
   loading,
 }: RouteDirectionsProps) {
   const [copyMessage, setCopyMessage] = useState('');
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const wasLoading = useRef(false);
+  useEffect(() => {
+    if (wasLoading.current && !loading && (route || error)) headingRef.current?.focus();
+    wasLoading.current = loading;
+  }, [loading, route, error]);
   async function copyDirections() {
     const text = route?.steps.map((step, index) => `${index + 1}. ${step.instruction}`).join('\n') ?? '';
     try {
@@ -30,7 +37,7 @@ export function RouteDirections({
       aria-labelledby="directions-heading"
       aria-live="polite"
     >
-      <h2 id="directions-heading">Route &amp; Text Directions</h2>
+      <h2 id="directions-heading" tabIndex={-1} ref={headingRef}>Route &amp; Text Directions</h2>
 
       {loading && <p className="muted">Calculating accessible route...</p>}
 

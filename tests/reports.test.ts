@@ -7,6 +7,7 @@ import {
   UnknownEdgeError,
 } from '@/services/reportService';
 import { SECURITY_CONFIG } from '@/config/constants';
+import type { ObstacleReport } from '@/repositories';
 
 describe('Reporting & Hotspots Service (S2)', () => {
   let repo: InMemoryCampusRepository;
@@ -149,5 +150,22 @@ describe('Reporting & Hotspots Service (S2)', () => {
     expect(hotspots).toHaveLength(1);
     expect(hotspots[0]?.edgeId).toBe('e-lib-plaza-lift');
     expect(hotspots[0]?.totalReports).toBe(2);
+  });
+
+  it('aggregates pending and verified reports, skips rejected reports, and applies the threshold', () => {
+    const make = (id: string, status: ObstacleReport['status'], reportCount: number, updatedAt: string): ObstacleReport => ({
+      id, edgeId: id === 'small' ? 'edge-2' : 'edge-1', edgeLabel: 'Path One', nodeId: 'node-1', title: id,
+      description: 'A report description.', category: 'construction', status,
+      dedupeKey: id, reportCount, createdAt: updatedAt, updatedAt, reviewedAt: null, resolvedAt: null,
+    });
+    expect(computeHotspots([], 1)).toEqual([]);
+    const results = computeHotspots([
+      make('verified', 'verified', 2, '2026-01-01'),
+      make('pending', 'pending', 1, '2026-01-02'),
+      make('rejected', 'rejected', 20, '2026-01-03'),
+      make('small', 'pending', 1, '2026-01-04'),
+    ], 3);
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({ totalReports: 3, verifiedCount: 1, pendingCount: 1, latestTitle: 'pending' });
   });
 });

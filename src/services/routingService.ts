@@ -35,7 +35,7 @@ export async function getCampusSnapshot(
 ): Promise<CampusSnapshot> {
   const [graph, reports] = await Promise.all([
     repo.getGraph(),
-    repo.getReports(),
+    repo.getReports({ statuses: ['verified', 'pending'] }),
   ]);
 
   const verifiedObstacles = reports
@@ -68,7 +68,7 @@ export async function calculateRoute(
 ): Promise<RouteResult> {
   const [graph, reports] = await Promise.all([
     repo.getGraph(),
-    repo.getReports(),
+    repo.getReports({ status: 'verified' }),
   ]);
 
   const obstacleReasons = buildObstacleReasonMap(graph, reports);

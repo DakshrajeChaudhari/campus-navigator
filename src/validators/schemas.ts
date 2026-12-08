@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   PROFILE_IDS,
   REPORT_CATEGORIES,
+  REPORT_STATUSES,
   SECURITY_CONFIG,
 } from '@/config/constants';
 
@@ -15,19 +16,16 @@ export const routeQuerySchema = z
 
 export type RouteQueryInput = z.infer<typeof routeQuerySchema>;
 
+const freeText = (minimum: number, maximum: number, label: string) =>
+  z.string()
+    .transform((value) => value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g, '').trim())
+    .pipe(z.string().min(minimum, `${label} must be at least ${minimum} characters`).max(maximum, `${label} must be ${maximum} characters or fewer`));
+
 export const createReportSchema = z
   .object({
     edgeId: z.string().trim().min(1, 'Path segment is required').max(64),
-    title: z
-      .string()
-      .trim()
-      .min(3, 'Title must be at least 3 characters')
-      .max(120, 'Title must be 120 characters or fewer'),
-    description: z
-      .string()
-      .trim()
-      .min(5, 'Description must be at least 5 characters')
-      .max(500, 'Description must be 500 characters or fewer'),
+    title: freeText(3, 120, 'Title'),
+    description: freeText(5, 500, 'Description'),
     category: z.enum(REPORT_CATEGORIES),
   })
   .strict();
@@ -50,6 +48,12 @@ export const adminReviewSchema = z
 
 export type AdminReviewInput = z.infer<typeof adminReviewSchema>;
 
+export const adminReportListQuerySchema = z.object({
+  status: z.enum(REPORT_STATUSES).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  cursor: z.coerce.number().int().min(0).default(0),
+}).strict();
+
 export class PayloadTooLargeError extends Error {
   constructor(maxBytes: number) {
     super(`Request body exceeds ${maxBytes} byte limit`);
@@ -64,6 +68,14 @@ export class MalformedJsonError extends Error {
   }
 }
 
+/** Indicates that a JSON API received a different request media type. */
+export class UnsupportedMediaTypeError extends Error {
+  constructor() {
+    super('Content-Type must be application/json');
+    this.name = 'UnsupportedMediaTypeError';
+  }
+}
+
 /**
  * Reads and parses a JSON request body while enforcing a strict byte-size cap.
  */
@@ -71,6 +83,10 @@ export async function readJsonWithLimit(
   request: Request,
   maxBytes: number = SECURITY_CONFIG.maxRequestBodyBytes,
 ): Promise<unknown> {
+  const mediaType = request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase();
+  if (!mediaType || (mediaType !== 'application/json' && !mediaType.endsWith('+json'))) {
+    throw new UnsupportedMediaTypeError();
+  }
   const contentLengthHeader = request.headers.get('content-length');
   if (contentLengthHeader !== null) {
     const declaredLength = Number(contentLengthHeader);

@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { REPORT_CATEGORIES, type ReportCategory } from '@/config/constants';
 import type { CampusEdge } from '@/lib/routing';
+import { useReportSubmission } from './useReportSubmission';
 
 interface ReportFormProps {
   edges: readonly CampusEdge[];
@@ -17,6 +18,7 @@ const CATEGORY_LABELS: Record<ReportCategory, string> = {
   lighting: 'Lighting Outage',
 };
 
+/** Collects and submits a campus obstacle report with accessible feedback. */
 export function ReportForm({ edges, onSubmitted }: ReportFormProps) {
   const uniqueEdges = edges.filter((e) => !e.id.endsWith('-rev'));
   const [edgeId, setEdgeId] = useState<string>(
@@ -25,57 +27,8 @@ export function ReportForm({ edges, onSubmitted }: ReportFormProps) {
       '',
   );
   const [category, setCategory] = useState<ReportCategory>('lift_outage');
-  const [title, setTitle] = useState<string>('');
-  const [description, setDescription] = useState<string>('');
-  const [submitting, setSubmitting] = useState<boolean>(false);
-  const [feedback, setFeedback] = useState<{
-    type: 'success' | 'error';
-    message: string;
-  } | null>(null);
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSubmitting(true);
-    setFeedback(null);
-
-    try {
-      const response = await fetch('/api/reports', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ edgeId, category, title, description }),
-      });
-
-      const data = (await response.json()) as {
-        error?: string;
-        deduplicated?: boolean;
-      };
-
-      if (!response.ok) {
-        setFeedback({
-          type: 'error',
-          message: data.error ?? 'Could not submit obstacle report.',
-        });
-        return;
-      }
-
-      setFeedback({
-        type: 'success',
-        message: data.deduplicated
-          ? 'Report matched an existing obstacle and incremented its report count. Pending admin verification.'
-          : 'Obstacle report submitted as Pending. An admin must verify it before routes update.',
-      });
-      setTitle('');
-      setDescription('');
-      onSubmitted();
-    } catch {
-      setFeedback({
-        type: 'error',
-        message: 'Network error while submitting report.',
-      });
-    } finally {
-      setSubmitting(false);
-    }
-  }
+  const { title, setTitle, description, setDescription, submitting, feedback, fieldErrors, feedbackRef, handleSubmit } =
+    useReportSubmission({ edgeId, category, onSubmitted });
 
   return (
     <section className="card" aria-labelledby="report-heading">
@@ -85,9 +38,9 @@ export function ReportForm({ edges, onSubmitted }: ReportFormProps) {
         facilities.
       </p>
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} noValidate>
         <div className="field">
-          <label htmlFor="report-edge">Path Segment / Facility</label>
+          <label htmlFor="report-edge">Path Segment / Facility (required)</label>
           <select
             id="report-edge"
             value={edgeId}
@@ -103,7 +56,7 @@ export function ReportForm({ edges, onSubmitted }: ReportFormProps) {
         </div>
 
         <div className="field">
-          <label htmlFor="report-category">Obstacle Category</label>
+          <label htmlFor="report-category">Obstacle Category (required)</label>
           <select
             id="report-category"
             value={category}
@@ -119,7 +72,7 @@ export function ReportForm({ edges, onSubmitted }: ReportFormProps) {
         </div>
 
         <div className="field">
-          <label htmlFor="report-title">Short Summary</label>
+          <label htmlFor="report-title">Short Summary (required)</label>
           <input
             id="report-title"
             type="text"
@@ -129,11 +82,15 @@ export function ReportForm({ edges, onSubmitted }: ReportFormProps) {
             minLength={3}
             maxLength={120}
             required
+            name="title"
+            aria-invalid={fieldErrors.title ? true : undefined}
+            aria-describedby={fieldErrors.title ? 'report-title-error' : undefined}
           />
+          {fieldErrors.title && <span id="report-title-error" className="field-error">{fieldErrors.title}</span>}
         </div>
 
         <div className="field">
-          <label htmlFor="report-description">Details</label>
+          <label htmlFor="report-description">Details (required)</label>
           <textarea
             id="report-description"
             rows={3}
@@ -143,7 +100,11 @@ export function ReportForm({ edges, onSubmitted }: ReportFormProps) {
             minLength={5}
             maxLength={500}
             required
+            name="description"
+            aria-invalid={fieldErrors.description ? true : undefined}
+            aria-describedby={fieldErrors.description ? 'report-description-error' : undefined}
           />
+          {fieldErrors.description && <span id="report-description-error" className="field-error">{fieldErrors.description}</span>}
         </div>
 
         <button
@@ -159,8 +120,11 @@ export function ReportForm({ edges, onSubmitted }: ReportFormProps) {
             className={`alert ${
               feedback.type === 'error' ? 'alert-error' : 'alert-success'
             }`}
-            role="status"
-            aria-live="polite"
+            role={feedback.type === 'error' ? 'alert' : 'status'}
+            aria-live={feedback.type === 'error' ? 'assertive' : 'polite'}
+            aria-atomic="true"
+            tabIndex={feedback.type === 'error' ? -1 : undefined}
+            ref={feedback.type === 'error' ? feedbackRef : undefined}
           >
             {feedback.message}
           </div>

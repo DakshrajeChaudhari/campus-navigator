@@ -15,6 +15,10 @@ create table if not exists public.campus_reports (
   updated_at timestamptz not null default now()
 );
 
+-- Supports status-filtered dashboard pages without loading every report.
+create index if not exists campus_reports_status_updated_at_idx
+  on public.campus_reports ((payload ->> 'status'), updated_at desc);
+
 -- The app only ever talks to Supabase from Next.js route handlers using the
 -- service_role key, which bypasses Row Level Security. Enabling RLS with no
 -- policies means the anon/public API keys cannot read or write these tables.

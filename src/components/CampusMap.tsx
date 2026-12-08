@@ -1,4 +1,7 @@
+import { memo } from 'react';
 import type { CampusEdge, CampusGraph } from '@/lib/routing';
+import { CampusMapEdge } from './CampusMapEdge';
+import { MapAccessibilitySummary } from './MapAccessibilitySummary';
 
 interface CampusMapProps {
   graph: CampusGraph;
@@ -7,7 +10,8 @@ interface CampusMapProps {
   endId: string;
 }
 
-export function CampusMap({
+/** Draws the campus network and provides a text equivalent for blocked paths. */
+export const CampusMap = memo(function CampusMap({
   graph,
   activePath,
   startId,
@@ -39,6 +43,8 @@ export function CampusMap({
           role="img"
           aria-label="Schematic map of campus buildings, lifts, ramps, and path statuses"
         >
+          <title>Campus accessibility map</title>
+          <desc>Solid grey lines show open paths, dashed blue lines show the selected route, and dashed red lines with an X show blocked paths. Dotted paths indicate stairs.</desc>
           <rect x="0" y="0" width="1000" height="580" fill="var(--map-bg)" />
 
           {primaryEdges.map((edge) => {
@@ -51,48 +57,8 @@ export function CampusMap({
             const isActive =
               activeSegments.has(`${edge.from}->${edge.to}`) && !isBlocked;
 
-            const stroke = isBlocked
-              ? 'var(--danger)'
-              : isActive
-                ? 'var(--primary)'
-                : 'var(--map-line)';
-            const strokeWidth = isActive ? 5 : isBlocked ? 3 : 2;
-            const dashArray = isBlocked
-              ? '7 5'
-              : !edge.step_free
-                ? '3 3'
-                : undefined;
-
-            const midX = (fromNode.x + toNode.x) / 2;
-            const midY = (fromNode.y + toNode.y) / 2;
-
             return (
-              <g key={edge.id}>
-                <line
-                  x1={fromNode.x}
-                  y1={fromNode.y}
-                  x2={toNode.x}
-                  y2={toNode.y}
-                  stroke={stroke}
-                  strokeWidth={strokeWidth}
-                  strokeDasharray={dashArray}
-                />
-                {isBlocked && (
-                  <g transform={`translate(${midX}, ${midY})`}>
-                    <circle r="10" fill="var(--danger)" />
-                    <text
-                      x="0"
-                      y="4"
-                      textAnchor="middle"
-                      fontSize="11"
-                      fontWeight="700"
-                      fill="var(--on-color)"
-                    >
-                      X
-                    </text>
-                  </g>
-                )}
-              </g>
+              <CampusMapEdge key={edge.id} edge={edge} from={fromNode} to={toNode} active={isActive} />
             );
           })}
 
@@ -148,20 +114,7 @@ export function CampusMap({
           })}
         </svg>
       </div>
-      <div className="map-legend">
-        <span>
-          <strong>Solid Blue:</strong> Selected accessible route
-        </span>
-        <span>
-          <strong>Dashed Red (X):</strong> Blocked obstacle
-        </span>
-        <span>
-          <strong>Dotted Grey:</strong> Stairs (not step-free)
-        </span>
-        <span>
-          <strong>S / E:</strong> Start / Destination
-        </span>
-      </div>
+      <MapAccessibilitySummary edges={primaryEdges} />
     </section>
   );
-}
+});

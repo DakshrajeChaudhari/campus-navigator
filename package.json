@@ -7,9 +7,13 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "verify": "npm run typecheck && npm run lint && npm test && npm run build",
     "test:watch": "vitest",
-    "benchmark": "npx tsx scripts/benchmark.ts"
+    "benchmark": "npx tsx scripts/benchmark.ts",
+    "accessibility:contrast": "tsx scripts/check-contrast.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
@@ -25,8 +29,10 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "@vitest/coverage-v8": "^2.1.9",
     "eslint": "^9.16.0",
     "eslint-config-next": "^15.1.0",
+    "jest-axe": "^11.0.0",
     "jsdom": "^31.0.1",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",

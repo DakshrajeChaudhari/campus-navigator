@@ -2,13 +2,16 @@ import { NextResponse } from 'next/server';
 import { getCampusRepository } from '@/repositories';
 import { reviewObstacleReport } from '@/services/adminService';
 import { adminReviewSchema, readJsonWithLimit } from '@/validators/schemas';
-import { handleApiError, isAdminAuthenticated } from '../../../_helpers';
+import { handleApiError, isAdminAuthenticated, rejectCrossSiteRequest } from '../../../_helpers';
 
+/** Authenticates and applies one allowed report review transition. */
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ): Promise<NextResponse> {
-  if (!isAdminAuthenticated(request)) {
+  const rejected = rejectCrossSiteRequest(request);
+  if (rejected) return rejected;
+  if (!(await isAdminAuthenticated(request))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
