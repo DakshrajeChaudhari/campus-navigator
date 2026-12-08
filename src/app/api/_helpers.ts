@@ -109,12 +109,16 @@ export function handleApiError(error: unknown): NextResponse {
     return NextResponse.json({ error: error.message }, { status: 409 });
   }
   if (error instanceof CorruptedStorageError) {
+    // Log the driver-level message (missing table, bad key, network) so it is
+    // visible in Vercel runtime logs; keep the HTTP response generic.
+    console.error('[api] campus storage error:', error);
     return NextResponse.json(
       { error: 'Campus storage data is temporarily unavailable' },
       { status: 500 },
     );
   }
 
+  console.error('[api] unhandled error:', error);
   return NextResponse.json(
     { error: 'An unexpected server error occurred' },
     { status: 500 },
