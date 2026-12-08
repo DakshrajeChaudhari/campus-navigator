@@ -83,4 +83,4 @@ export const SECURITY_CONFIG = {
 export const HOTSPOT_MIN_REPORTS = 2;
 
 export const DEMO_MODE_BANNER_TEXT =
-  'Demo mode: Vercel Blob storage is not configured — data resets when the server restarts.';
+  'Demo mode: Supabase is not configured — data resets when the server restarts.';

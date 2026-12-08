@@ -17,7 +17,7 @@ Students and staff with mobility or vision needs cannot tell which campus paths,
 Strict layered TypeScript architecture:
 - `src/lib/routing/` — Pure Dijkstra shortest-path algorithm using a binary min-heap priority queue (skipping stale entries, $O((V + E) \log V)$), version-keyed adjacency list cache (safe on cold serverless starts), and profile evaluation rules.
 - `src/validators/` — Strict Zod schemas (`.strict()` rejects unknown fields) and 16 KB request body size cap.
-- `src/repositories/` — `CampusRepository` interface with `BlobCampusRepository` (Vercel Blob) and `InMemoryCampusRepository` fallback.
+- `src/repositories/` — `CampusRepository` interface with `SupabaseCampusRepository` (Supabase Postgres) and `InMemoryCampusRepository` fallback.
 - `src/services/` — Business logic for routing, report deduplication/rate limiting/hotspots, and constant-time admin authentication + verification transitions.
 - `src/app/` — Next.js App Router UI and thin API route handlers.
 - `src/config/` — Centralized constants, thresholds, penalties, and security limits.
@@ -28,7 +28,7 @@ Strict layered TypeScript architecture:
 | `next` | Full-stack React framework (App Router + serverless API route handlers) for Vercel deployment. |
 | `react`, `react-dom` | UI rendering required by Next.js. |
 | `zod` | Strict runtime schema validation for all API inputs, rejecting malformed or unknown fields. |
-| `@vercel/blob` | Object storage for persisting the campus graph, obstacle reports, reroute stats, and rate-limit buckets on Vercel without running a database or Redis instance. |
+| `@supabase/supabase-js` | Supabase client for persisting the campus graph, obstacle reports, reroute stats, and rate-limit buckets in Postgres, without a custom API server. |
 | `vitest` (dev) | Fast TypeScript unit and integration test runner with zero-network dependency injection. |
 | `tsx` (dev) | Runs the TypeScript routing benchmark script (`scripts/benchmark.ts`). |
 | `typescript`, `eslint`, `eslint-config-next` (dev) | Strict type checking (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) and linting. |
@@ -52,14 +52,21 @@ npm run dev
 ```
 Open `http://localhost:3000` for the navigator and `http://localhost:3000/admin` for the admin dashboard.
 
-### Demo Mode (No Vercel Blob Token)
-If `BLOB_READ_WRITE_TOKEN` is omitted, the app automatically falls back to `InMemoryCampusRepository` and displays a visible **"Demo mode: Vercel Blob storage is not configured — data resets when the server restarts."** banner.
+### Demo Mode (No Supabase Credentials)
+If `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are omitted, the app automatically falls back to `InMemoryCampusRepository` and displays a visible **"Demo mode: Supabase is not configured — data resets when the server restarts."** banner.
+
+### Supabase Setup
+1. Create a project at [supabase.com](https://supabase.com) (choose the region closest to your users).
+2. Open **SQL Editor → New query**, paste [supabase/schema.sql](file:///c:/Users/admin/Desktop/accessible-campus-navigator/supabase/schema.sql), and run it once. This creates `campus_state` and `campus_reports` with RLS enabled and no public policies.
+3. Copy **Project Settings → API → Project URL** and the **`service_role`** key into `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+4. The graph seeds itself from `src/data/campus-seed.json` on the first request.
 
 ## Environment Variables
 See [.env.example](file:///c:/Users/admin/Desktop/accessible-campus-navigator/.env.example):
 - `ADMIN_SECRET` — Shared facilities admin secret for `/admin` login.
 - `SESSION_SECRET` — Optional separate HMAC signing key for admin session cookies (if unset, derived via HMAC from `ADMIN_SECRET`).
-- `BLOB_READ_WRITE_TOKEN` — Vercel Blob read/write token. Injected automatically on Vercel once a Blob store is created; pull it locally with `vercel env pull .env.local`.
+- `SUPABASE_URL` — Supabase project URL (e.g. `https://abcdefgh.supabase.co`).
+- `SUPABASE_SERVICE_ROLE_KEY` — Supabase service-role key. Server-side only; never expose it to the browser or prefix it with `NEXT_PUBLIC_`.
 
 ## Known Limitations
 See [SECURITY.md](file:///c:/Users/admin/Desktop/accessible-campus-navigator/SECURITY.md) for security and deployment limitations.

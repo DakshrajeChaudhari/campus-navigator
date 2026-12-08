@@ -1,20 +1,21 @@
 import type { CampusRepository } from './campusRepository';
-import { BlobCampusRepository } from './blobRepository';
 import { InMemoryCampusRepository } from './inMemoryRepository';
+import { SupabaseCampusRepository } from './supabaseRepository';
 
 const globalForRepo = globalThis as typeof globalThis & {
   __acnInMemoryRepo?: InMemoryCampusRepository;
 };
 
 /**
- * Returns the configured CampusRepository: Vercel Blob when the token is
+ * Returns the configured CampusRepository: Supabase when credentials are
  * present, otherwise a shared in-memory repository (demo mode).
  */
 export function getCampusRepository(): CampusRepository {
-  const token = process.env.BLOB_READ_WRITE_TOKEN?.trim();
+  const url = process.env.SUPABASE_URL?.trim();
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
 
-  if (token) {
-    return new BlobCampusRepository(token);
+  if (url && serviceRoleKey) {
+    return new SupabaseCampusRepository({ url, serviceRoleKey });
   }
 
   if (!globalForRepo.__acnInMemoryRepo) {
@@ -37,5 +38,5 @@ export type {
   RerouteImpactIncrement,
   RerouteStats,
 } from './campusRepository';
-export { BlobCampusRepository } from './blobRepository';
 export { InMemoryCampusRepository } from './inMemoryRepository';
+export { SupabaseCampusRepository } from './supabaseRepository';
