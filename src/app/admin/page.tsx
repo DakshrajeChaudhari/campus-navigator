@@ -1,0 +1,316 @@
+'use client';
+
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { DemoBanner } from '@/components/DemoBanner';
+import type { ObstacleReport } from '@/repositories';
+import type { HotspotEntry } from '@/services/reportService';
+
+interface AdminReportsResponse {
+  reports: ObstacleReport[];
+  hotspots: HotspotEntry[];
+  demoMode: boolean;
+}
+
+export default function AdminPage() {
+  const [authenticated, setAuthenticated] = useState<boolean>(false);
+  const [checkingAuth, setCheckingAuth] = useState<boolean>(true);
+  const [secret, setSecret] = useState<string>('');
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [data, setData] = useState<AdminReportsResponse | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const loadReports = useCallback(async () => {
+    setCheckingAuth(true);
+    try {
+      const res = await fetch('/api/admin/reports', { cache: 'no-store' });
+      if (res.status === 401) {
+        setAuthenticated(false);
+        setData(null);
+        return;
+      }
+      if (res.ok) {
+        const json = (await res.json()) as AdminReportsResponse;
+        setData(json);
+        setAuthenticated(true);
+      }
+    } catch {
+      setAuthError('Unable to reach admin API.');
+    } finally {
+      setCheckingAuth(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadReports();
+  }, [loadReports]);
+
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAuthError(null);
+    setActionMessage(null);
+
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ secret }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setAuthError(json.error ?? 'Login failed.');
+        return;
+      }
+      setSecret('');
+      await loadReports();
+    } catch {
+      setAuthError('Network error during login.');
+    }
+  }
+
+  async function handleLogout() {
+    await fetch('/api/admin/logout', { method: 'POST' });
+    setAuthenticated(false);
+    setData(null);
+    setActionMessage(null);
+  }
+
+  async function handleReview(reportId: string, action: 'verify' | 'reject') {
+    setBusyId(reportId);
+    setActionMessage(null);
+    try {
+      const res = await fetch(`/api/admin/reports/${reportId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setActionMessage(json.error ?? 'Failed to update report.');
+        return;
+      }
+      setActionMessage(
+        action === 'verify'
+          ? 'Report verified. Affected campus path is now blocked in routing.'
+          : 'Report rejected. Campus path remains open.',
+      );
+      await loadReports();
+    } catch {
+      setActionMessage('Network error while updating report.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  if (checkingAuth && !authenticated) {
+    return (
+      <section className="card">
+        <h1>Admin Dashboard</h1>
+        <p className="muted">Checking admin session...</p>
+      </section>
+    );
+  }
+
+  if (!authenticated) {
+    return (
+      <section
+        className="card"
+        style={{ maxWidth: '460px', margin: '1rem auto' }}
+        aria-labelledby="admin-login-heading"
+      >
+        <h1 id="admin-login-heading">Campus Facilities Admin Login</h1>
+        <p className="muted">
+          Sign in with the campus admin secret to verify obstacle reports and
+          view accessibility hotspots.
+        </p>
+
+        <form onSubmit={handleLogin}>
+          <div className="field">
+            <label htmlFor="admin-secret">Admin Secret</label>
+            <input
+              id="admin-secret"
+              type="password"
+              value={secret}
+              onChange={(e) => setSecret(e.target.value)}
+              autoComplete="current-password"
+              required
+            />
+          </div>
+
+          <button type="submit" className="btn btn-primary">
+            Sign In
+          </button>
+
+          {authError && (
+            <div className="alert alert-error" role="alert">
+              {authError}
+            </div>
+          )}
+        </form>
+      </section>
+    );
+  }
+
+  const reports = data?.reports ?? [];
+  const hotspots = data?.hotspots ?? [];
+  const pendingCount = reports.filter((r) => r.status === 'pending').length;
+
+  return (
+    <div>
+      <DemoBanner demoMode={data?.demoMode ?? false} />
+
+      <div
+        className="card"
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '1rem',
+        }}
+      >
+        <div>
+          <h1 style={{ marginBottom: '0.25rem' }}>
+            Facilities Admin Dashboard
+          </h1>
+          <p className="muted" style={{ margin: 0 }}>
+            {pendingCount} pending report{pendingCount === 1 ? '' : 's'} •{' '}
+            {reports.length} total
+          </p>
+        </div>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={handleLogout}
+        >
+          Log Out
+        </button>
+      </div>
+
+      {actionMessage && (
+        <div
+          className="alert alert-info"
+          role="status"
+          aria-live="polite"
+          style={{ marginTop: '1rem' }}
+        >
+          {actionMessage}
+        </div>
+      )}
+
+      <section
+        className="card"
+        style={{ marginTop: '1.25rem' }}
+        aria-labelledby="hotspots-heading"
+      >
+        <h2 id="hotspots-heading">Accessibility Hotspots (Chronic Issues)</h2>
+        {hotspots.length === 0 ? (
+          <p className="muted">
+            No locations have reached the repeated-report threshold yet.
+          </p>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Path / Facility</th>
+                  <th>Total Reports</th>
+                  <th>Verified</th>
+                  <th>Pending</th>
+                  <th>Latest Issue</th>
+                </tr>
+              </thead>
+              <tbody>
+                {hotspots.map((spot) => (
+                  <tr key={spot.edgeId}>
+                    <td>{spot.edgeLabel}</td>
+                    <td>{spot.totalReports}</td>
+                    <td>{spot.verifiedCount}</td>
+                    <td>{spot.pendingCount}</td>
+                    <td>{spot.latestTitle}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section
+        className="card"
+        style={{ marginTop: '1.25rem' }}
+        aria-labelledby="queue-heading"
+      >
+        <h2 id="queue-heading">Obstacle Reports Queue</h2>
+        {reports.length === 0 ? (
+          <p className="muted">No obstacle reports submitted yet.</p>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Status</th>
+                  <th>Location</th>
+                  <th>Summary &amp; Details</th>
+                  <th>Reports</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {reports.map((report) => (
+                  <tr key={report.id}>
+                    <td>
+                      <span className={`badge badge-${report.status}`}>
+                        {report.status}
+                      </span>
+                    </td>
+                    <td>
+                      <strong>{report.edgeLabel}</strong>
+                      <div className="muted">{report.category}</div>
+                    </td>
+                    <td>
+                      <div>
+                        <strong>{report.title}</strong>
+                      </div>
+                      <div className="muted">{report.description}</div>
+                    </td>
+                    <td>{report.reportCount}</td>
+                    <td>
+                      {report.status === 'pending' ? (
+                        <div className="action-row">
+                          <button
+                            type="button"
+                            className="btn btn-success"
+                            disabled={busyId === report.id}
+                            onClick={() => handleReview(report.id, 'verify')}
+                          >
+                            Verify &amp; Block Path
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-danger"
+                            disabled={busyId === report.id}
+                            onClick={() => handleReview(report.id, 'reject')}
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="muted">
+                          Reviewed{' '}
+                          {report.reviewedAt
+                            ? new Date(report.reviewedAt).toLocaleString()
+                            : ''}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

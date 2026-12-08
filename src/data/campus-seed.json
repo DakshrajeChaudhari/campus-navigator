@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "nodes": [
+    { "id": "main-gate", "name": "Main Gate", "kind": "gate", "x": 80, "y": 300 },
+    { "id": "west-gate", "name": "West Gate", "kind": "gate", "x": 80, "y": 110 },
+    { "id": "east-gate", "name": "East Gate", "kind": "gate", "x": 920, "y": 300 },
+    { "id": "central-quad", "name": "Central Quad", "kind": "crossing", "x": 260, "y": 300 },
+    { "id": "north-plaza", "name": "North Tactile Plaza", "kind": "crossing", "x": 260, "y": 130 },
+    { "id": "south-plaza", "name": "South Plaza", "kind": "crossing", "x": 260, "y": 470 },
+    { "id": "cobble-lane", "name": "Old Cobble Lane", "kind": "crossing", "x": 420, "y": 430 },
+    { "id": "garden-path", "name": "Botanical Gravel Path", "kind": "crossing", "x": 450, "y": 210 },
+    { "id": "library-plaza", "name": "Library Plaza", "kind": "crossing", "x": 480, "y": 130 },
+    { "id": "library-lift", "name": "Library Lift", "kind": "lift", "x": 600, "y": 95 },
+    { "id": "library-ramp", "name": "Library Ramp Entrance", "kind": "ramp", "x": 600, "y": 175 },
+    { "id": "library-stairs", "name": "Library Front Steps", "kind": "crossing", "x": 540, "y": 130 },
+    { "id": "library", "name": "Main Library", "kind": "building", "x": 700, "y": 130 },
+    { "id": "quad-ramp", "name": "Quad Accessible Ramp", "kind": "ramp", "x": 400, "y": 300 },
+    { "id": "east-crossing", "name": "East Tactile Crossing", "kind": "crossing", "x": 700, "y": 300 },
+    { "id": "west-crossing", "name": "West Crossing", "kind": "crossing", "x": 170, "y": 210 },
+    { "id": "science-lift", "name": "Science Hall Lift", "kind": "lift", "x": 560, "y": 360 },
+    { "id": "science-ramp", "name": "Science Hall Ramp", "kind": "ramp", "x": 560, "y": 480 },
+    { "id": "science-stairs", "name": "Science Front Stairs", "kind": "crossing", "x": 530, "y": 420 },
+    { "id": "science-hall", "name": "Science Hall", "kind": "building", "x": 700, "y": 430 },
+    { "id": "student-union", "name": "Student Union", "kind": "building", "x": 420, "y": 530 },
+    { "id": "union-lift", "name": "Union Atrium Lift", "kind": "lift", "x": 340, "y": 520 },
+    { "id": "union-ramp", "name": "Union East Ramp", "kind": "ramp", "x": 490, "y": 520 },
+    { "id": "engineering-hub", "name": "Engineering Hub", "kind": "building", "x": 850, "y": 430 },
+    { "id": "arts-center", "name": "Arts Center", "kind": "building", "x": 850, "y": 150 },
+    { "id": "dining-commons", "name": "Dining Commons", "kind": "building", "x": 190, "y": 510 },
+    { "id": "admin-bldg", "name": "Administration Building", "kind": "building", "x": 420, "y": 55 },
+    { "id": "health-clinic", "name": "Campus Health Clinic", "kind": "building", "x": 790, "y": 290 }
+  ],
+  "edges": [
+    { "id": "e-main-central", "from": "main-gate", "to": "central-quad", "label": "Main Walkway", "distance_m": 90, "step_free": true, "has_lift": false, "slope_pct": 1, "width_m": 3.0, "surface": "paved", "lit": true, "status": "open" },
+    { "id": "e-main-central-rev", "from": "central-quad", "to": "main-gate", "label": "Main Walkway", "distance_m": 90, "step_free": true, "has_lift": false, "slope_pct": 1, "width_m": 3.0, "surface": "paved", "lit": true, "status": "open" },
+
+    { "id": "e-main-west-cross", "from": "main-gate", "to": "west-crossing", "label": "West Tactile Path", "distance_m": 75, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.4, "surface": "tactile", "lit": true, "status": "open" },
+    { "id": "e-main-west-cross-rev", "from": "west-crossing", "to": "main-gate", "label": "West Tactile Path", "distance_m": 75, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.4, "surface": "tactile", "lit": true, "status": "open" },
+
+    { "id": "e-west-gate-cross", "from": "west-gate", "to": "west-crossing", "label": "West Gate Path", "distance_m": 70, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.2, "surface": "paved", "lit": true, "status": "open" },
+    { "id": "e-west-gate-cross-rev", "from": "west-crossing", "to": "west-gate", "label": "West Gate Path", "distance_m": 70, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.2, "surface": "paved", "lit": true, "status": "open" },
+
+    { "id": "e-west-cross-north", "from": "west-crossing", "to": "north-plaza", "label": "North Tactile Boulevard", "distance_m": 80, "step_free": true, "has_lift": false, "slope_pct": 1, "width_m": 2.5, "surface": "tactile", "lit": true, "status": "open" },
+    { "id": "e-west-cross-north-rev", "from": "north-plaza", "to": "west-crossing", "label": "North Tactile Boulevard", "distance_m": 80, "step_free": true, "has_lift": false, "slope_pct": 1, "width_m": 2.5, "surface": "tactile", "lit": true, "status": "open" },
+
+    { "id": "e-central-north", "from": "central-quad", "to": "north-plaza", "label": "Quad North Walk", "distance_m": 85, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.4, "surface": "paved", "lit": true, "status": "open" },
+    { "id": "e-central-north-rev", "from": "north-plaza", "to": "central-quad", "label": "Quad North Walk", "distance_m": 85, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.4, "surface": "paved", "lit": true, "status": "open" },
+
+    { "id": "e-north-admin", "from": "north-plaza", "to": "admin-bldg", "label": "Admin Promenade", "distance_m": 95, "step_free": true, "has_lift": false, "slope_pct": 3, "width_m": 2.2, "surface": "tactile", "lit": true, "status": "open" },
+    { "id": "e-north-admin-rev", "from": "admin-bldg", "to": "north-plaza", "label": "Admin Promenade", "distance_m": 95, "step_free": true, "has_lift": false, "slope_pct": 3, "width_m": 2.2, "surface": "tactile", "lit": true, "status": "open" },
+
+    { "id": "e-north-lib-plaza", "from": "north-plaza", "to": "library-plaza", "label": "North Library Walk", "distance_m": 110, "step_free": true, "has_lift": false, "slope_pct": 1, "width_m": 2.6, "surface": "tactile", "lit": true, "status": "open" },
+    { "id": "e-north-lib-plaza-rev", "from": "library-plaza", "to": "north-plaza", "label": "North Library Walk", "distance_m": 110, "step_free": true, "has_lift": false, "slope_pct": 1, "width_m": 2.6, "surface": "tactile", "lit": true, "status": "open" },
+
+    { "id": "e-central-lib-plaza", "from": "central-quad", "to": "library-plaza", "label": "Central Library Walk", "distance_m": 95, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.4, "surface": "paved", "lit": true, "status": "open" },
+    { "id": "e-central-lib-plaza-rev", "from": "library-plaza", "to": "central-quad", "label": "Central Library Walk", "distance_m": 95, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.4, "surface": "paved", "lit": true, "status": "open" },
+
+    { "id": "e-lib-plaza-stairs", "from": "library-plaza", "to": "library-stairs", "label": "Library Plaza Steps Approach", "distance_m": 30, "step_free": false, "has_lift": false, "slope_pct": 14, "width_m": 3.0, "surface": "paved", "lit": true, "status": "open" },
+    { "id": "e-lib-plaza-stairs-rev", "from": "library-stairs", "to": "library-plaza", "label": "Library Plaza Steps Approach", "distance_m": 30, "step_free": false, "has_lift": false, "slope_pct": 14, "width_m": 3.0, "surface": "paved", "lit": true, "status": "open" },
+
+    { "id": "e-lib-stairs-lib", "from": "library-stairs", "to": "library", "label": "Library Front Steps", "distance_m": 45, "step_free": false, "has_lift": false, "slope_pct": 15, "width_m": 3.0, "surface": "paved", "lit": true, "status": "open" },
+    { "id": "e-lib-stairs-lib-rev", "from": "library", "to": "library-stairs", "label": "Library Front Steps", "distance_m": 45, "step_free": false, "has_lift": false, "slope_pct": 15, "width_m": 3.0, "surface": "paved", "lit": true, "status": "open" },
+
+    { "id": "e-lib-plaza-lift", "from": "library-plaza", "to": "library-lift", "label": "Library Lift", "distance_m": 35, "step_free": true, "has_lift": true, "slope_pct": 0, "width_m": 1.6, "surface": "tactile", "lit": true, "status": "open" },
+    { "id": "e-lib-plaza-lift-rev", "from": "library-lift", "to": "library-plaza", "label": "Library Lift", "distance_m": 35, "step_free": true, "has_lift": true, "slope_pct": 0, "width_m": 1.6, "surface": "tactile", "lit": true, "status": "open" },
+
+    { "id": "e-lib-lift-lib", "from": "library-lift", "to": "library", "label": "Library Lift Upper Hall", "distance_m": 45, "step_free": true, "has_lift": true, "slope_pct": 0, "width_m": 1.8, "surface": "tactile", "lit": true, "status": "open" },
+    { "id": "e-lib-lift-lib-rev", "from": "library", "to": "library-lift", "label": "Library Lift Upper Hall", "distance_m": 45, "step_free": true, "has_lift": true, "slope_pct": 0, "width_m": 1.8, "surface": "tactile", "lit": true, "status": "open" },
+
+    { "id": "e-lib-plaza-ramp", "from": "library-plaza", "to": "library-ramp", "label": "Library Ramp Entrance", "distance_m": 65, "step_free": true, "has_lift": false, "slope_pct": 5, "width_m": 1.8, "surface": "paved", "lit": true, "status": "open" },
+    { "id": "e-lib-plaza-ramp-rev", "from": "library-ramp", "to": "library-plaza", "label": "Library Ramp Entrance", "distance_m": 65, "step_free": true, "has_lift": false, "slope_pct": 5, "width_m": 1.8, "surface": "paved", "lit": true, "status": "open" },
+
+    { "id": "e-lib-ramp-lib", "from": "library-ramp", "to": "library", "label": "Library East Ramp Corridor", "distance_m": 60, "step_free": true, "has_lift": false, "slope_pct": 4, "width_m": 1.8, "surface": "paved", "lit": true, "status": "open" },
+    { "id": "e-lib-ramp-lib-rev", "from": "library", "to": "library-ramp", "label": "Library East Ramp Corridor", "distance_m": 60, "step_free": true, "has_lift": false, "slope_pct": 4, "width_m": 1.8, "surface": "paved", "lit": true, "status": "open" },
+
+    { "id": "e-central-garden", "from": "central-quad", "to": "garden-path", "label": "Botanical Gravel Shortcut", "distance_m": 70, "step_free": true, "has_lift": false, "slope_pct": 3, "width_m": 1.4, "surface": "gravel", "lit": false, "status": "open" },
+    { "id": "e-central-garden-rev", "from": "garden-path", "to": "central-quad", "label": "Botanical Gravel Shortcut", "distance_m": 70, "step_free": true, "has_lift": false, "slope_pct": 3, "width_m": 1.4, "surface": "gravel", "lit": false, "status": "open" },
+
+    { "id": "e-garden-lib-ramp", "from": "garden-path", "to": "library-ramp", "label": "Garden North Gravel Link", "distance_m": 65, "step_free": true, "has_lift": false, "slope_pct": 4, "width_m": 1.4, "surface": "gravel", "lit": false, "status": "open" },
+    { "id": "e-garden-lib-ramp-rev", "from": "library-ramp", "to": "garden-path", "label": "Garden North Gravel Link", "distance_m": 65, "step_free": true, "has_lift": false, "slope_pct": 4, "width_m": 1.4, "surface": "gravel", "lit": false, "status": "open" },
+
+    { "id": "e-central-quad-ramp", "from": "central-quad", "to": "quad-ramp", "label": "Quad Accessible Ramp", "distance_m": 60, "step_free": true, "has_lift": false, "slope_pct": 5, "width_m": 2.0, "surface": "paved", "lit": true, "status": "open" },
+    { "id": "e-central-quad-ramp-rev", "from": "quad-ramp", "to": "central-quad", "label": "Quad Accessible Ramp", "distance_m": 60, "step_free": true, "has_lift": false, "slope_pct": 5, "width_m": 2.0, "surface": "paved", "lit": true, "status": "open" },
+
+    { "id": "e-quad-ramp-east", "from": "quad-ramp", "to": "east-crossing", "label": "East Spine Walk", "distance_m": 130, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.4, "surface": "tactile", "lit": true, "status": "open" },
+    { "id": "e-quad-ramp-east-rev", "from": "east-crossing", "to": "quad-ramp", "label": "East Spine Walk", "distance_m": 130, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.4, "surface": "tactile", "lit": true, "status": "open" },
+
+    { "id": "e-lib-east-cross", "from": "library", "to": "east-crossing", "label": "Library South Walk", "distance_m": 95, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.2, "surface": "tactile", "lit": true, "status": "open" },
+    { "id": "e-lib-east-cross-rev", "from": "east-crossing", "to": "library", "label": "Library South Walk", "distance_m": 95, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.2, "surface": "tactile", "lit": true, "status": "open" },
+
+    { "id": "e-lib-arts", "from": "library", "to": "arts-center", "label": "Arts Terrace Walk", "distance_m": 85, "step_free": true, "has_lift": false, "slope_pct": 3, "width_m": 2.2, "surface": "paved", "lit": true, "status": "open" },
+    { "id": "e-lib-arts-rev", "from": "arts-center", "to": "library", "label": "Arts Terrace Walk", "distance_m": 85, "step_free": true, "has_lift": false, "slope_pct": 3, "width_m": 2.2, "surface": "paved", "lit": true, "status": "open" },
+
+    { "id": "e-east-clinic", "from": "east-crossing", "to": "health-clinic", "label": "Clinic Tactile Walk", "distance_m": 55, "step_free": true, "has_lift": false, "slope_pct": 1, "width_m": 2.4, "surface": "tactile", "lit": true, "status": "open" },
+    { "id": "e-east-clinic-rev", "from": "health-clinic", "to": "east-crossing", "label": "Clinic Tactile Walk", "distance_m": 55, "step_free": true, "has_lift": false, "slope_pct": 1, "width_m": 2.4, "surface": "tactile", "lit": true, "status": "open" },
+
+    { "id": "e-clinic-east-gate", "from": "health-clinic", "to": "east-gate", "label": "East Gate Approach", "distance_m": 75, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.5, "surface": "paved", "lit": true, "status": "open" },
+    { "id": "e-clinic-east-gate-rev", "from": "east-gate", "to": "health-clinic", "label": "East Gate Approach", "distance_m": 75, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.5, "surface": "paved", "lit": true, "status": "open" },
+
+    { "id": "e-arts-clinic", "from": "arts-center", "to": "health-clinic", "label": "East Gallery Path", "distance_m": 80, "step_free": true, "has_lift": false, "slope_pct": 4, "width_m": 2.0, "surface": "paved", "lit": true, "status": "open" },
+    { "id": "e-arts-clinic-rev", "from": "health-clinic", "to": "arts-center", "label": "East Gallery Path", "distance_m": 80, "step_free": true, "has_lift": false, "slope_pct": 4, "width_m": 2.0, "surface": "paved", "lit": true, "status": "open" },
+
+    { "id": "e-central-south", "from": "central-quad", "to": "south-plaza", "label": "South Quad Walk", "distance_m": 85, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.4, "surface": "paved", "lit": true, "status": "open" },
+    { "id": "e-central-south-rev", "from": "south-plaza", "to": "central-quad", "label": "South Quad Walk", "distance_m": 85, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.4, "surface": "paved", "lit": true, "status": "open" },
+
+    { "id": "e-south-dining", "from": "south-plaza", "to": "dining-commons", "label": "Dining Walk", "distance_m": 55, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.4, "surface": "tactile", "lit": true, "status": "open" },
+    { "id": "e-south-dining-rev", "from": "dining-commons", "to": "south-plaza", "label": "Dining Walk", "distance_m": 55, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.4, "surface": "tactile", "lit": true, "status": "open" },
+
+    { "id": "e-main-cobble", "from": "main-gate", "to": "cobble-lane", "label": "Old Cobble Lane", "distance_m": 150, "step_free": true, "has_lift": false, "slope_pct": 9, "width_m": 1.1, "surface": "cobble", "lit": false, "status": "open" },
+    { "id": "e-main-cobble-rev", "from": "cobble-lane", "to": "main-gate", "label": "Old Cobble Lane", "distance_m": 150, "step_free": true, "has_lift": false, "slope_pct": 9, "width_m": 1.1, "surface": "cobble", "lit": false, "status": "open" },
+
+    { "id": "e-south-cobble", "from": "south-plaza", "to": "cobble-lane", "label": "South Cobble Connector", "distance_m": 80, "step_free": true, "has_lift": false, "slope_pct": 6, "width_m": 1.6, "surface": "cobble", "lit": false, "status": "open" },
+    { "id": "e-south-cobble-rev", "from": "cobble-lane", "to": "south-plaza", "label": "South Cobble Connector", "distance_m": 80, "step_free": true, "has_lift": false, "slope_pct": 6, "width_m": 1.6, "surface": "cobble", "lit": false, "status": "open" },
+
+    { "id": "e-cobble-sci-stairs", "from": "cobble-lane", "to": "science-stairs", "label": "Science Lower Terrace", "distance_m": 55, "step_free": true, "has_lift": false, "slope_pct": 4, "width_m": 2.0, "surface": "paved", "lit": false, "status": "open" },
+    { "id": "e-cobble-sci-stairs-rev", "from": "science-stairs", "to": "cobble-lane", "label": "Science Lower Terrace", "distance_m": 55, "step_free": true, "has_lift": false, "slope_pct": 4, "width_m": 2.0, "surface": "paved", "lit": false, "status": "open" },
+
+    { "id": "e-sci-stairs-hall", "from": "science-stairs", "to": "science-hall", "label": "Science Front Stairs", "distance_m": 60, "step_free": false, "has_lift": false, "slope_pct": 12, "width_m": 2.8, "surface": "paved", "lit": true, "status": "open" },
+    { "id": "e-sci-stairs-hall-rev", "from": "science-hall", "to": "science-stairs", "label": "Science Front Stairs", "distance_m": 60, "step_free": false, "has_lift": false, "slope_pct": 12, "width_m": 2.8, "surface": "paved", "lit": true, "status": "open" },
+
+    { "id": "e-quad-sci-lift", "from": "quad-ramp", "to": "science-lift", "label": "Science Lift Walkway", "distance_m": 95, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.0, "surface": "paved", "lit": true, "status": "open" },
+    { "id": "e-quad-sci-lift-rev", "from": "science-lift", "to": "quad-ramp", "label": "Science Lift Walkway", "distance_m": 95, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.0, "surface": "paved", "lit": true, "status": "open" },
+
+    { "id": "e-sci-lift-hall", "from": "science-lift", "to": "science-hall", "label": "Science Hall Lift", "distance_m": 75, "step_free": true, "has_lift": true, "slope_pct": 0, "width_m": 1.6, "surface": "tactile", "lit": true, "status": "open" },
+    { "id": "e-sci-lift-hall-rev", "from": "science-hall", "to": "science-lift", "label": "Science Hall Lift", "distance_m": 75, "step_free": true, "has_lift": true, "slope_pct": 0, "width_m": 1.6, "surface": "tactile", "lit": true, "status": "open" },
+
+    { "id": "e-south-union-lift", "from": "south-plaza", "to": "union-lift", "label": "Union Atrium Approach", "distance_m": 55, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.0, "surface": "paved", "lit": true, "status": "open" },
+    { "id": "e-south-union-lift-rev", "from": "union-lift", "to": "south-plaza", "label": "Union Atrium Approach", "distance_m": 55, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.0, "surface": "paved", "lit": true, "status": "open" },
+
+    { "id": "e-union-lift-union", "from": "union-lift", "to": "student-union", "label": "Union Atrium Lift", "distance_m": 45, "step_free": true, "has_lift": true, "slope_pct": 0, "width_m": 1.6, "surface": "tactile", "lit": true, "status": "open" },
+    { "id": "e-union-lift-union-rev", "from": "student-union", "to": "union-lift", "label": "Union Atrium Lift", "distance_m": 45, "step_free": true, "has_lift": true, "slope_pct": 0, "width_m": 1.6, "surface": "tactile", "lit": true, "status": "open" },
+
+    { "id": "e-union-ramp", "from": "student-union", "to": "union-ramp", "label": "Union East Ramp", "distance_m": 50, "step_free": true, "has_lift": false, "slope_pct": 5, "width_m": 1.8, "surface": "paved", "lit": true, "status": "open" },
+    { "id": "e-union-ramp-rev", "from": "union-ramp", "to": "student-union", "label": "Union East Ramp", "distance_m": 50, "step_free": true, "has_lift": false, "slope_pct": 5, "width_m": 1.8, "surface": "paved", "lit": true, "status": "open" },
+
+    { "id": "e-union-ramp-sci-ramp", "from": "union-ramp", "to": "science-ramp", "label": "South Science Ramp Link", "distance_m": 55, "step_free": true, "has_lift": false, "slope_pct": 4, "width_m": 1.8, "surface": "paved", "lit": true, "status": "open" },
+    { "id": "e-union-ramp-sci-ramp-rev", "from": "science-ramp", "to": "union-ramp", "label": "South Science Ramp Link", "distance_m": 55, "step_free": true, "has_lift": false, "slope_pct": 4, "width_m": 1.8, "surface": "paved", "lit": true, "status": "open" },
+
+    { "id": "e-sci-ramp-hall", "from": "science-ramp", "to": "science-hall", "label": "Science Hall Ramp", "distance_m": 75, "step_free": true, "has_lift": false, "slope_pct": 5, "width_m": 1.8, "surface": "paved", "lit": true, "status": "open" },
+    { "id": "e-sci-ramp-hall-rev", "from": "science-hall", "to": "science-ramp", "label": "Science Hall Ramp", "distance_m": 75, "step_free": true, "has_lift": false, "slope_pct": 5, "width_m": 1.8, "surface": "paved", "lit": true, "status": "open" },
+
+    { "id": "e-east-sci-hall", "from": "east-crossing", "to": "science-hall", "label": "East Science Tactile Walk", "distance_m": 75, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.4, "surface": "tactile", "lit": true, "status": "open" },
+    { "id": "e-east-sci-hall-rev", "from": "science-hall", "to": "east-crossing", "label": "East Science Tactile Walk", "distance_m": 75, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.4, "surface": "tactile", "lit": true, "status": "open" },
+
+    { "id": "e-sci-eng", "from": "science-hall", "to": "engineering-hub", "label": "Engineering Link", "distance_m": 85, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.4, "surface": "paved", "lit": true, "status": "open" },
+    { "id": "e-sci-eng-rev", "from": "engineering-hub", "to": "science-hall", "label": "Engineering Link", "distance_m": 85, "step_free": true, "has_lift": false, "slope_pct": 2, "width_m": 2.4, "surface": "paved", "lit": true, "status": "open" },
+
+    { "id": "e-eng-east-gate", "from": "engineering-hub", "to": "east-gate", "label": "East Gate South Walk", "distance_m": 80, "step_free": true, "has_lift": false, "slope_pct": 3, "width_m": 2.2, "surface": "paved", "lit": true, "status": "open" },
+    { "id": "e-eng-east-gate-rev", "from": "east-gate", "to": "engineering-hub", "label": "East Gate South Walk", "distance_m": 80, "step_free": true, "has_lift": false, "slope_pct": 3, "width_m": 2.2, "surface": "paved", "lit": true, "status": "open" }
+  ]
+}
